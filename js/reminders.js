@@ -1,4 +1,4 @@
-import { addDays, dayNum, localNow, nextBirthday, pickForDay, tasksOn, timeToMin } from './logic.js';
+import { activeMessages, addDays, dayNum, localNow, nextBirthday, tasksOn, timeToMin } from './logic.js';
 
 const TEXT = {
   fr: {
@@ -47,9 +47,7 @@ export function dueReminders({ profile, tasks, completions, birthdays, words }, 
 
   if (profile.morning_time) {
     const todo = tasksOn(tasks, today).filter((t) => !done.has(t.id + today));
-    const word = pickForDay(words, today);
-    const lines = [];
-    if (word) lines.push(`« ${word.body} » ${word.author}`);
+    const lines = activeMessages(words, today, min).slice(0, 2).map((m) => (m.author ? `${m.author} : ${m.body}` : m.body));
     if (todo.length) lines.push(todo.slice(0, 4).map((t) => t.title).join(', ') + (todo.length > 4 ? '…' : ''));
     if (lines.length) out.push({ key: `morning:${today}`, title: todo.length ? text.tasks(todo.length) : text.today, body: lines.join('\n'), url: '#/' });
   }

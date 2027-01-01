@@ -6,7 +6,7 @@ import { LANGS, setLang, t } from './i18n.js';
 export const S = {
   phase: 'boot', // boot, signedOut, recovery, loading, setup, error, ready
   user: null, profile: null, urls: {}, toast: null,
-  projects: [], tasks: [], completions: [], birthdays: [], words: [], photos: [], transactions: [],
+  projects: [], tasks: [], completions: [], birthdays: [], words: [], photos: [], transactions: [], decks: [], cards: [], outdated: false,
 };
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn({}));
@@ -17,7 +17,8 @@ export function useStore() {
 }
 
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-export const today = () => localNow(new Date(), S.profile?.timezone).day;
+export const clock = () => localNow(new Date(), S.profile?.timezone);
+export const today = () => clock().day;
 
 let toastTimer;
 export function toast(text, bad = false) {
@@ -75,7 +76,7 @@ async function refreshUrls() {
 function onAuth(event, session) {
   if (event === 'PASSWORD_RECOVERY') { S.user = session.user; S.phase = 'recovery'; return emit(); }
   if (!session) {
-    Object.assign(S, { user: null, profile: null, urls: {}, projects: [], tasks: [], completions: [], birthdays: [], words: [], photos: [], transactions: [], phase: 'signedOut' });
+    Object.assign(S, { user: null, profile: null, urls: {}, projects: [], tasks: [], completions: [], birthdays: [], words: [], photos: [], transactions: [], decks: [], cards: [], outdated: false, phase: 'signedOut' });
     return emit();
   }
   if (S.phase === 'recovery') return;
@@ -138,6 +139,12 @@ export async function toggleDone(task, day) {
   });
   if (!ok) S.completions = existing ? [...S.completions, existing] : S.completions.filter((c) => c.id !== 'tmp-' + key);
   busy.delete(key);
+  emit();
+}
+
+export async function removeDeck(deck) {
+  await remove('decks', deck.id); // la base supprime aussi ses cartes
+  S.cards = S.cards.filter((c) => c.deck_id !== deck.id);
   emit();
 }
 

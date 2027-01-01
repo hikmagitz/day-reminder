@@ -4,9 +4,9 @@ let lang = 'fr';
 // clé: [français, anglais, arabe]
 const T = {
   app: ['Day Reminder', 'Day Reminder', 'Day Reminder'],
-  tagline: ['Tes journées, tes progrès, et les mots de ceux qui t’aiment.', 'Your days, your progress, and words from the people who love you.', 'أيامك وتقدّمك وكلمات من يحبّونك.'],
+  
   home: ['Accueil', 'Home', 'الرئيسية'], planning: ['Planning', 'Schedule', 'الجدول'], projects: ['Projets', 'Projects', 'المشاريع'],
-  reports: ['Bilans', 'Reports', 'التقارير'], money: ['Argent', 'Money', 'المال'], memories: ['Souvenirs', 'Memories', 'الذكريات'],
+  reports: ['Bilans', 'Reports', 'التقارير'], money: ['Argent', 'Money', 'المال'], memories: ['Messages', 'Messages', 'الرسائل'],
   birthdays: ['Anniversaires', 'Birthdays', 'أعياد الميلاد'], settings: ['Réglages', 'Settings', 'الإعدادات'], more: ['Plus', 'More', 'المزيد'],
   loading: ['Chargement…', 'Loading…', 'جارٍ التحميل…'],
 
@@ -31,8 +31,8 @@ const T = {
   loadError: ['Impossible de charger tes données', 'Your data couldn’t be loaded', 'تعذّر تحميل بياناتك'], retry: ['Réessayer', 'Try again', 'إعادة المحاولة'],
 
   hello: ['Bonjour {name}', 'Hello {name}', 'مرحبًا {name}'], today: ['Aujourd’hui', 'Today', 'اليوم'],
-  addWord: ['Ajouter un mot doux', 'Add a kind word', 'أضف كلمة لطيفة'], addPhoto: ['Ajouter une photo', 'Add a photo', 'أضف صورة'],
-  noWordYet: ['Le premier mot doux de ta famille s’affichera ici.', 'The first kind word from your family will show up here.', 'ستظهر هنا أول كلمة لطيفة من عائلتك.'],
+  addWord: ['Ajouter un message', 'Add a message', 'أضف رسالة'], addPhoto: ['Ajouter une photo', 'Add a photo', 'أضف صورة'],
+  
   noPhotoYet: ['Un dessin ou un cadeau ? Garde-le ici.', 'A drawing or a gift? Keep it here.', 'رسمة أو هدية؟ احتفظ بها هنا.'],
   todayTasks: ['À faire aujourd’hui', 'To do today', 'مهام اليوم'], noTasksToday: ['Rien de prévu aujourd’hui.', 'Nothing planned today.', 'لا شيء مخطط اليوم.'],
   allDone: ['Tout est fait pour aujourd’hui. Bravo !', 'All done for today. Well done!', 'أُنجز كل شيء اليوم. أحسنت!'],
@@ -72,8 +72,8 @@ const T = {
   cat_food: ['Courses et repas', 'Food', 'الطعام'], cat_home: ['Logement', 'Housing', 'السكن'], cat_transport: ['Transport', 'Transport', 'النقل'], cat_health: ['Santé', 'Health', 'الصحة'], cat_study: ['Études', 'Studies', 'الدراسة'], cat_fun: ['Loisirs', 'Leisure', 'الترفيه'],
   cat_clothes: ['Vêtements', 'Clothes', 'الملابس'], cat_gifts: ['Cadeaux et dons', 'Gifts and giving', 'هدايا وتبرعات'], cat_bills: ['Abonnements et factures', 'Bills', 'الفواتير'], cat_salary: ['Salaire', 'Salary', 'الراتب'], cat_help: ['Aide et bourse', 'Support and grants', 'منح ومساعدات'], cat_other: ['Autre', 'Other', 'أخرى'],
 
-  words: ['Mots doux', 'Kind words', 'كلمات لطيفة'], photos: ['Dessins et cadeaux', 'Drawings and gifts', 'رسومات وهدايا'], drawing: ['Dessin', 'Drawing', 'رسمة'], gift: ['Cadeau', 'Gift', 'هدية'],
-  wordBody: ['Le mot', 'The message', 'الكلمة'], author: ['De la part de', 'From', 'من'], caption: ['Légende', 'Caption', 'وصف'], photo: ['Photo', 'Photo', 'الصورة'], editWord: ['Modifier le mot', 'Edit kind word', 'تعديل الكلمة'],
+  words: ['Messages sur l’accueil', 'Home page messages', 'رسائل الصفحة الرئيسية'], photos: ['Dessins et cadeaux', 'Drawings and gifts', 'رسومات وهدايا'], drawing: ['Dessin', 'Drawing', 'رسمة'], gift: ['Cadeau', 'Gift', 'هدية'],
+  wordBody: ['Message', 'Message', 'الرسالة'], author: ['De la part de (facultatif)', 'From (optional)', 'من (اختياري)'], caption: ['Légende', 'Caption', 'وصف'], photo: ['Photo', 'Photo', 'الصورة'], editWord: ['Modifier le message', 'Edit message', 'تعديل الرسالة'],
   photoError: ['Cette image ne peut pas être lue. Essaie une photo JPG ou PNG.', 'That image can’t be read. Try a JPG or PNG photo.', 'تعذّرت قراءة الصورة. جرّب صورة JPG أو PNG.'],
 
   addBirthday: ['Ajouter un anniversaire', 'Add a birthday', 'أضف عيد ميلاد'], editBirthday: ['Modifier l’anniversaire', 'Edit birthday', 'تعديل عيد الميلاد'], day: ['Jour', 'Day', 'اليوم'], birthYear: ['Année (facultatif)', 'Year (optional)', 'السنة (اختياري)'],
@@ -81,12 +81,21 @@ const T = {
   noBirthdays: ['Ajoute les anniversaires à ne pas oublier.', 'Add the birthdays you don’t want to forget.', 'أضف أعياد الميلاد التي لا تريد نسيانها.'], turns: ['Aura {n} ans', 'Turns {n}', 'سيبلغ {n}'],
 
   language: ['Langue', 'Language', 'اللغة'], theme: ['Apparence', 'Appearance', 'المظهر'], theme_auto: ['Comme l’appareil', 'Match device', 'مثل الجهاز'], theme_light: ['Clair', 'Light', 'فاتح'], theme_dark: ['Sombre', 'Dark', 'داكن'], currency: ['Monnaie', 'Currency', 'العملة'],
-  notifications: ['Notifications', 'Notifications', 'الإشعارات'], morning: ['Résumé du matin', 'Morning summary', 'ملخص الصباح'], morningHint: ['Un mot doux et tes tâches du jour. Vide pour ne pas le recevoir.', 'A kind word and today’s tasks. Leave empty to turn it off.', 'كلمة لطيفة ومهام اليوم. اتركه فارغًا لإيقافه.'],
+  notifications: ['Notifications', 'Notifications', 'الإشعارات'], morning: ['Résumé du matin', 'Morning summary', 'ملخص الصباح'], morningHint: ['Tes messages et tes tâches du jour. Vide pour ne pas le recevoir.', 'Your messages and today’s tasks. Leave empty to turn it off.', 'رسائلك ومهام اليوم. اتركه فارغًا لإيقافه.'],
   notifOn: ['Activer les notifications', 'Turn on notifications', 'تفعيل الإشعارات'], notifPush: ['Activées sur cet appareil, même quand l’app est fermée.', 'On for this device, even when the app is closed.', 'مفعّلة على هذا الجهاز حتى عند إغلاق التطبيق.'],
   notifLocal: ['Activées, mais seulement quand l’app est ouverte.', 'On, but only while the app is open.', 'مفعّلة، لكن فقط عندما يكون التطبيق مفتوحًا.'], notifRetry: ['Activer aussi quand l’app est fermée', 'Also turn on when the app is closed', 'تفعيلها أيضًا عند إغلاق التطبيق'],
   notifBlocked: ['Les notifications sont bloquées. Autorise-les pour ce site dans les réglages du navigateur.', 'Notifications are blocked. Allow them for this site in your browser settings.', 'الإشعارات محظورة. اسمح بها لهذا الموقع من إعدادات المتصفح.'],
   notifUnsupported: ['Sur iPhone : touche Partager, puis « Sur l’écran d’accueil », et ouvre l’app depuis son icône.', 'On iPhone: tap Share, then “Add to Home Screen”, and open the app from its icon.', 'على iPhone: اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية» وافتح التطبيق من أيقونته.'], notifOff: ['Désactiver sur cet appareil', 'Turn off on this device', 'إيقافها على هذا الجهاز'],
   account: ['Compte', 'Account', 'الحساب'], demoBanner: ['Démonstration : les exemples restent sur cet appareil.', 'Demo: the examples stay on this device.', 'نسخة تجريبية: الأمثلة تبقى على هذا الجهاز.'],
+  noMessages: ['Aucun message pour le moment.', 'No messages yet.', 'لا رسائل بعد.'], moment: ['Moment', 'Time of day', 'وقت العرض'], moment_all: ['Toute la journée', 'All day', 'طوال اليوم'], moment_morning: ['Le matin (6 h à 12 h)', 'Morning (6:00 to 12:00)', 'صباحًا (6:00 إلى 12:00)'],
+  moment_noon: ['L’après-midi (12 h à 18 h)', 'Afternoon (12:00 to 18:00)', 'بعد الظهر (12:00 إلى 18:00)'], moment_evening: ['Le soir (18 h à minuit)', 'Evening (18:00 to midnight)', 'مساءً (18:00 إلى منتصف الليل)'], moment_custom: ['Choisir les heures', 'Choose the hours', 'اختيار الساعات'],
+  fromTime: ['De', 'From', 'من'], toTime: ['À', 'To', 'إلى'], shownNow: ['Affiché en ce moment', 'Showing now', 'معروضة الآن'],
+  outdated: ['Pour utiliser cette page, lance le fichier supabase/03-flashcards-messages.sql dans l’éditeur SQL de Supabase, puis recharge l’app.', 'To use this page, run supabase/03-flashcards-messages.sql in the Supabase SQL editor, then reload the app.', 'لاستخدام هذه الصفحة شغّل الملف supabase/03-flashcards-messages.sql في محرّر SQL في Supabase ثم أعد تحميل التطبيق.'],
+
+  cards: ['Flashcards', 'Flashcards', 'البطاقات'], addDeck: ['Ajouter un paquet', 'Add a deck', 'أضف مجموعة'], editDeck: ['Modifier le paquet', 'Edit deck', 'تعديل المجموعة'], noDecks: ['Crée un paquet, par exemple « Anglais », puis ajoute tes cartes.', 'Create a deck, such as “English”, then add your cards.', 'أنشئ مجموعة، مثل «الإنجليزية»، ثم أضف بطاقاتك.'],
+  addCard: ['Ajouter une carte', 'Add a card', 'أضف بطاقة'], editCard: ['Modifier la carte', 'Edit card', 'تعديل البطاقة'], front: ['Question', 'Question', 'السؤال'], back2: ['Réponse', 'Answer', 'الجواب'], cardAdded: ['Carte ajoutée. Tu peux écrire la suivante.', 'Card added. You can write the next one.', 'أُضيفت البطاقة. يمكنك كتابة التالية.'],
+  cardCount: ['Cartes : {n}', 'Cards: {n}', 'البطاقات: {n}'], dueCount: ['À revoir : {n}', 'Due: {n}', 'للمراجعة: {n}'], study: ['Réviser', 'Study', 'مراجعة'], practice: ['Tout revoir', 'Practise all', 'مراجعة الكل'], showCards: ['Voir les cartes', 'See the cards', 'عرض البطاقات'], noCards: ['Ce paquet est vide.', 'This deck is empty.', 'هذه المجموعة فارغة.'],
+  showAnswer: ['Voir la réponse', 'Show answer', 'عرض الجواب'], again: ['À revoir', 'Again', 'مرة أخرى'], known: ['Je savais', 'I knew it', 'عرفتها'], left: ['Restantes : {n}', 'Left: {n}', 'المتبقية: {n}'], studyDone: ['Révision terminée !', 'Review finished!', 'انتهت المراجعة!'], practiceNote: ['Entraînement libre : les dates de révision ne changent pas.', 'Free practice: review dates don’t change.', 'تدريب حر: مواعيد المراجعة لا تتغير.'], nextReview: ['Prochaine fois : {d}', 'Next: {d}', 'المرة القادمة: {d}'], deckDelete: ['Supprimer un paquet supprime aussi ses cartes.', 'Deleting a deck also deletes its cards.', 'حذف المجموعة يحذف بطاقاتها أيضًا.'],
 };
 const COL = { fr: 0, en: 1, ar: 2 };
 
@@ -99,7 +108,6 @@ export function setLang(next) {
 export function t(key, vars = {}) {
   return T[key][COL[lang]].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 }
-export const hasText = (key) => key in T;
 
 export const locale = () => ({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-u-nu-latn' })[lang];
 const DATE = {

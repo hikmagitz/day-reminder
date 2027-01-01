@@ -1,0 +1,65 @@
+import { html, useState } from '../../vendor/preact-htm.js';
+import { gradeCard, isDue } from '../logic.js';
+import { Button, Dot, Empty, IconButton, Page } from '../ui.js';
+import { CardForm, DeckForm } from '../forms.js';
+import { S, attempt, today, update } from '../store.js';
+import { fmtDate, t } from '../i18n.js';
+
+function shuffled(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// Une carte à la fois. « À revoir » la remet à la fin de la pile.
+function Study({ deck, practice, onClose }) {
+  const [queue, setQueue] = useState(() => shuffled(S.cards.filter((c) => c.deck_id === deck.id && (practice || isDue(c, today())))));
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const card = queue[0];
+  const grade = async (known) => {
+    if (busy) return;
+    setBusy(true);
+    // Une carte ratée puis sue dans la même séance repart du niveau 0.
+    const next = gradeCard(card, known, today());
+    const ok = practice || await attempt(() => update('cards', card.id, next));
+    setBusy(false);
+    if (!ok) return;
+    setQueue(known ? queue.slice(1) : [...queue.slice(1), { ...card, ...next }]);
+    setOpen(false);
+  };
+  return html`<${Page} title=${deck.name} action=${html`<${Button} icon="x" onClick=${onClose}>${t('close')}<//>`}>
+    ${practice && html`<p class="quiet">${t('practiceNote')}</p>`}
+    ${card ? html`<p class="quiet" aria-live="polite">${t('left', { n: queue.length })}</p>
+      <article class="flash" style="--c:var(--c${deck.color})"><p dir="auto">${card.front}</p>${open && html`<p class="answer" dir="auto">${card.back}</p>`}</article>
+      <div class="flash-actions">${open ? html`<${Button} key="again" disabled=${busy} onClick=${() => grade(false)}>${t('again')}<//><${Button} key="known" kind="primary" icon="check" disabled=${busy} onClick=${() => grade(true)}>${t('known')}<//>`
+    : html`<${Button} key="show" kind="primary" onClick=${() => setOpen(true)}>${t('showAnswer')}<//>`}</div>`
+    : html`<${Empty} action=${html`<${Button} kind="primary" onClick=${onClose}>${t('back')}<//>`}>${t('studyDone')}<//>`}
+  <//>`;
+}
+
+export function Cards() {
+  const [dialog, setDialog] = useState(null);
+  const [study, setStudy] = useState(null);
+  const close = () => setDialog(null);
+  if (S.outdated) return html`<${Page} title=${t('cards')}><${Empty}>${t('outdated')}<//><//>`;
+  if (study) return html`<${Study} ...${study} onClose=${() => setStudy(null)} />`;
+  const addButton = html`<${Button} icon="plus" kind="primary" onClick=${() => setDialog({ kind: 'deck' })}>${t('addDeck')}<//>`;
+  return html`<${Page} title=${t('cards')} action=${S.decks.length > 0 && addButton}>
+    ${S.decks.length ? S.decks.map((deck) => {
+    const cards = S.cards.filter((c) => c.deck_id === deck.id);
+    const due = cards.filter((c) => isDue(c, today())).length;
+    return html`<section class="card" key=${deck.id}><header class="card-head"><h2 dir="auto"><${Dot} color=${deck.color} />${deck.name}</h2>
+          <span class="head-actions"><${IconButton} icon="plus" label=${t('addCard')} onClick=${() => setDialog({ kind: 'card', deck })} /><${IconButton} icon="pencil" label=${t('edit')} onClick=${() => setDialog({ kind: 'deck', deck })} /></span></header>
+        ${cards.length ? html`<p class="project-foot"><span>${t('cardCount', { n: cards.length })}</span><strong>${t('dueCount', { n: due })}</strong></p>
+          <div class="btn-row deck-actions">${due > 0 && html`<${Button} kind="primary" onClick=${() => setStudy({ deck })}>${t('study')}<//>`}<${Button} onClick=${() => setStudy({ deck, practice: true })}>${t('practice')}<//></div>
+          <details class="numbers"><summary>${t('showCards')}</summary><ul class="lines">${cards.map((c) => html`<li key=${c.id}><button type="button" onClick=${() => setDialog({ kind: 'card', deck, card: c })}><span class="tx"><span dir="auto">${c.front}</span><small dir="auto">${c.back}</small></span><small>${t('nextReview', { d: isDue(c, today()) ? t('today') : fmtDate(c.due_day, 'short') })}</small></button></li>`)}</ul></details>`
+    : html`<${Empty} action=${html`<${Button} icon="plus" onClick=${() => setDialog({ kind: 'card', deck })}>${t('addCard')}<//>`}>${t('noCards')}<//>`}</section>`;
+  }) : html`<${Empty} action=${addButton}>${t('noDecks')}<//>`}
+    ${dialog?.kind === 'deck' && html`<${DeckForm} deck=${dialog.deck} onClose=${close} />`}
+    ${dialog?.kind === 'card' && html`<${CardForm} card=${dialog.card} deck=${dialog.deck} onClose=${close} />`}
+  <//>`;
+}

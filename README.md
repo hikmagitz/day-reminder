@@ -1,6 +1,6 @@
 # Day Reminder
 
-App web pour organiser ses journées : tâches et rappels, projets avec une grille de l'année, points, bilans, argent, anniversaires, mots doux et dessins. En français, anglais et arabe.
+App web pour organiser ses journées : tâches et rappels, projets avec une grille de l'année, points, bilans, argent, anniversaires, flashcards, messages programmés et photos. En français, anglais et arabe.
 
 Pour l'essayer sans compte ni base : ouvrir l'adresse de l'app avec `?demo` à la fin.
 
@@ -14,6 +14,8 @@ Projet Supabase : `fcleluicsvlphoiommfw`. Tout ce qui est ajouté commence par `
 2. Coller tout le contenu de `supabase/01-schema.sql`, puis « Run ».
 
 Supabase peut demander une confirmation parce que le script contient `drop policy` : il ne remplace que les règles de cette app.
+
+Faire ensuite la même chose avec `supabase/03-flashcards-messages.sql` (flashcards et messages programmés).
 
 ### 2. Autoriser l'adresse de l'app
 

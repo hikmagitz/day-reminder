@@ -37,6 +37,8 @@ export function demoData() {
       completions.push(row({ task_id: t.id, day, points: t.points }));
     }
   }
+  const decks = [row({ name: 'Anglais', color: 1 })];
+  const cards = [['le matin', 'the morning'], ['apprendre', 'to learn'], ['une habitude', 'a habit'], ['demain', 'tomorrow']].map(([front, back], i) => row({ deck_id: decks[0].id, front, back, level: i ? 0 : 2, due_day: i ? today : addDays(today, 3) }));
   const soon = addDays(today, 6), later = addDays(today, 24);
   const birthday = (name, date, year, note) => row({ name, month: parts(date)[1], day: parts(date)[2], year, remind_days: 7, note });
   const tx = (kind, amount, category, note, ago) => row({ kind, amount, category, note, day: addDays(today, -ago) });
@@ -44,7 +46,9 @@ export function demoData() {
     profile: { user_id: 'demo', name: '', lang: ['fr', 'en', 'ar'].includes(nav) ? nav : 'fr', theme: 'auto', currency: 'EUR', timezone, morning_time: '08:00', monthly_budget: 600 },
     projects, tasks, completions,
     birthdays: [birthday('Exemple : Maman', soon, null, 'Fleurs'), birthday('Exemple : Ami', later, parts(later)[0] - 25, '')],
-    words: [row({ author: 'Exemple', body: 'Tu es le meilleur grand frère du monde. On est fières de toi !' }), row({ author: 'Exemple', body: 'N’oublie pas de sourire aujourd’hui, on pense à toi très fort.' })],
+    words: [row({ author: '', body: 'Exemple : boire un verre d’eau et ranger le bureau.', repeat: 'daily', weekdays: [], start_day: start, end_day: null, from_time: null, to_time: null }),
+      row({ author: '', body: 'Exemple : préparer le sac pour demain.', repeat: 'weekly', weekdays: [0, 1, 2, 3, 4], start_day: start, end_day: null, from_time: '18:00', to_time: null })],
+    decks, cards,
     photos: [row({ path: FAMILY, kind: 'drawing', author: 'Exemple', caption: 'Nous trois', day: addDays(today, -12) }), row({ path: HOUSE, kind: 'drawing', author: 'Exemple', caption: 'Ta future maison', day: addDays(today, -3) })],
     transactions: [tx('income', 900, 'salary', '', 0), tx('expense', 42.3, 'food', 'Marché', 0), tx('expense', 19, 'transport', '', 0), tx('expense', 12.5, 'fun', 'Cinéma', 0),
       ...[35, 42, 50, 64, 80, 95, 130].map((ago, i) => tx('expense', 30 + i * 11, ['food', 'home', 'study', 'food', 'clothes', 'food', 'gifts'][i], '', ago))],

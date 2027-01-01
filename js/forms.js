@@ -1,7 +1,7 @@
-import { html, useState } from '../vendor/preact-htm.js';
+import { html, useRef, useState } from '../vendor/preact-htm.js';
 import { addDays, daysInMonth, period } from './logic.js';
 import { Button, Dot, Field, Form, Modal, Segmented } from './ui.js';
-import { S, add, addPhoto, deletePhoto, remove, removeTask, toast, today, update } from './store.js';
+import { S, add, addPhoto, deletePhoto, remove, removeDeck, removeTask, toast, today, update } from './store.js';
 import { fmtDate, t } from './i18n.js';
 
 // État d'un formulaire : f = valeurs, on('champ') = gestionnaire de saisie.
@@ -27,8 +27,6 @@ export function TaskForm({ task, day, projectId, onClose }) {
   const [f, set, on] = useForm(task
     ? { ...pick(task, ['title', 'notes', 'project_id', 'start_day', 'end_day', 'duration_min', 'repeat', 'remind_min']), at_time: task.at_time?.slice(0, 5) || '', weekdays: task.weekdays, points: task.points }
     : { title: '', notes: '', project_id: projectId || '', start_day: day || today(), end_day: '', at_time: '', duration_min: '', repeat: 'none', weekdays: [], remind_min: '10', points: 1 });
-  const monday = period('week', today()).start;
-  const toggleDay = (d) => set({ weekdays: f.weekdays.includes(d) ? f.weekdays.filter((x) => x !== d) : [...f.weekdays, d] });
   const toRow = () => {
     if (f.repeat === 'weekly' && !f.weekdays.length) return toast(t('pickDay'), true);
     return {
@@ -43,7 +41,7 @@ export function TaskForm({ task, day, projectId, onClose }) {
       <${Field} label=${t('title')}><input required maxlength="200" pattern=".*\\S.*" dir="auto" autofocus value=${f.title} onInput=${on('title')} /><//>
       <${Field} label=${t('project')}><select value=${f.project_id} onChange=${on('project_id')}><option value="">${t('noProject')}</option>${projects.map((p) => html`<option value=${p.id}>${p.name}</option>`)}</select><//>
       <${Field} label=${t('repeat')}><select value=${f.repeat} onChange=${on('repeat')}>${['none', 'daily', 'weekly', 'monthly'].map((r) => html`<option value=${r}>${t('repeat_' + r)}</option>`)}</select><//>
-      ${f.repeat === 'weekly' && html`<div class="field"><span>${t('days')}</span><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map((d, i) => html`<button type="button" aria-pressed=${String(f.weekdays.includes(d))} onClick=${() => toggleDay(d)}>${fmtDate(addDays(monday, i), 'weekday')}</button>`)}</div></div>`}
+      ${f.repeat === 'weekly' && html`<${WeekdayChips} value=${f.weekdays} onChange=${(weekdays) => set({ weekdays })} />`}
       <div class="row2"><${Field} label=${t(f.repeat === 'none' ? 'date' : 'from')}><input type="date" required value=${f.start_day} onInput=${on('start_day')} /><//>
         ${f.repeat !== 'none' && html`<${Field} label=${t('until')}><input type="date" min=${f.start_day} value=${f.end_day} onInput=${on('end_day')} /><//>`}</div>
       <div class="row2"><${Field} label=${t('time')}><input type="time" value=${f.at_time} onInput=${on('at_time')} /><//>
@@ -59,7 +57,7 @@ export function ProjectForm({ project, onClose, onArchive }) {
   return html`<${Modal} title=${t(project ? 'editProject' : 'addProject')} onClose=${onClose}>
     <${Form} onSave=${saver('projects', project, onClose, () => ({ name: f.name.trim(), color: f.color }))}>
       <${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>
-      <div class="field"><span>${t('color')}</span><div class="swatches">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => html`<button type="button" aria-label=${`${t('color')} ${c}`} aria-pressed=${String(f.color === c)} onClick=${() => set({ color: c })}><${Dot} color=${c} /></button>`)}</div></div>
+      <${Swatches} value=${f.color} onChange=${(color) => set({ color })} />
       ${project && html`<${Button} onClick=${async () => { if (await onArchive(project, true)) onClose(); }}>${t('archive')}<//>`}
     <//><//>`;
 }
@@ -81,12 +79,69 @@ export function TxForm({ tx, day, onClose }) {
     <//><//>`;
 }
 
+// Jours de la semaine, du lundi au dimanche.
+function WeekdayChips({ value, onChange }) {
+  const monday = period('week', today()).start;
+  const toggle = (d) => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d]);
+  return html`<div class="field"><span>${t('days')}</span><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map((d, i) => html`<button type="button" aria-pressed=${String(value.includes(d))} onClick=${() => toggle(d)}>${fmtDate(addDays(monday, i), 'weekday')}</button>`)}</div></div>`;
+}
+
+const MOMENTS = { all: ['', ''], morning: ['06:00', '12:00'], noon: ['12:00', '18:00'], evening: ['18:00', ''] };
+const hhmm = (time) => time?.slice(0, 5) || '';
+export const momentOf = (m) => Object.keys(MOMENTS).find((k) => MOMENTS[k][0] === hhmm(m.from_time) && MOMENTS[k][1] === hhmm(m.to_time)) || 'custom';
+
 export function WordForm({ word, onClose }) {
-  const [f, , on] = useForm(word ? pick(word, ['author', 'body']) : { author: S.words[S.words.length - 1]?.author || '', body: '' });
+  const [f, set, on] = useForm(word
+    ? { ...pick(word, ['author', 'body', 'end_day']), repeat: word.repeat || 'daily', weekdays: word.weekdays || [], start_day: word.start_day || today(), from_time: hhmm(word.from_time), to_time: hhmm(word.to_time), moment: momentOf(word) }
+    : { author: '', body: '', repeat: 'daily', weekdays: [], start_day: today(), end_day: '', from_time: '', to_time: '', moment: 'all' });
+  const chooseMoment = (e) => { const [from_time, to_time] = MOMENTS[e.target.value] || ['08:00', '10:00']; set({ moment: e.target.value, from_time, to_time }); };
+  const toRow = () => {
+    if (f.repeat === 'weekly' && !f.weekdays.length) return toast(t('pickDay'), true);
+    return {
+      author: f.author.trim(), body: f.body.trim(), repeat: f.repeat, weekdays: f.repeat === 'weekly' ? f.weekdays : [], start_day: f.start_day,
+      end_day: f.repeat === 'none' ? null : f.end_day || null, from_time: f.from_time || null, to_time: f.to_time || null,
+    };
+  };
   return html`<${Modal} title=${t(word ? 'editWord' : 'addWord')} onClose=${onClose}>
-    <${Form} onSave=${saver('words', word, onClose, () => ({ author: f.author.trim(), body: f.body.trim() }))} onDelete=${word && deleter(() => remove('words', word.id), onClose)}>
-      <${Field} label=${t('wordBody')}><textarea class="hand" rows="4" required maxlength="600" dir="auto" autofocus value=${f.body} onInput=${on('body')}></textarea><//>
-      <${Field} label=${t('author')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" value=${f.author} onInput=${on('author')} /><//>
+    ${S.outdated ? html`<p>${t('outdated')}</p>` : html`<${Form} onSave=${saver('words', word, onClose, toRow)} onDelete=${word && deleter(() => remove('words', word.id), onClose)}>
+      <${Field} label=${t('wordBody')}><textarea class="hand" rows="3" required maxlength="600" dir="auto" autofocus value=${f.body} onInput=${on('body')}></textarea><//>
+      <${Field} label=${t('repeat')}><select value=${f.repeat} onChange=${on('repeat')}>${['daily', 'weekly', 'monthly', 'none'].map((r) => html`<option value=${r}>${t('repeat_' + r)}</option>`)}</select><//>
+      ${f.repeat === 'weekly' && html`<${WeekdayChips} value=${f.weekdays} onChange=${(weekdays) => set({ weekdays })} />`}
+      <div class="row2"><${Field} label=${t(f.repeat === 'none' ? 'date' : 'from')}><input type="date" required value=${f.start_day} onInput=${on('start_day')} /><//>
+        ${f.repeat !== 'none' && html`<${Field} label=${t('until')}><input type="date" min=${f.start_day} value=${f.end_day} onInput=${on('end_day')} /><//>`}</div>
+      <${Field} label=${t('moment')}><select value=${f.moment} onChange=${chooseMoment}>${[...Object.keys(MOMENTS), 'custom'].map((k) => html`<option value=${k}>${t('moment_' + k)}</option>`)}</select><//>
+      ${f.moment === 'custom' && html`<div class="row2"><${Field} label=${t('fromTime')}><input type="time" required value=${f.from_time} onInput=${on('from_time')} /><//><${Field} label=${t('toTime')}><input type="time" required value=${f.to_time} onInput=${on('to_time')} /><//></div>`}
+      <${Field} label=${t('author')}><input maxlength="80" dir="auto" value=${f.author} onInput=${on('author')} /><//>
+    <//>`}<//>`;
+}
+
+const Swatches = ({ value, onChange }) => html`<div class="field"><span>${t('color')}</span><div class="swatches">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => html`<button type="button" aria-label=${`${t('color')} ${c}`} aria-pressed=${String(value === c)} onClick=${() => onChange(c)}><${Dot} color=${c} /></button>`)}</div></div>`;
+
+export function DeckForm({ deck, onClose }) {
+  const [f, set, on] = useForm(deck ? { name: deck.name, color: deck.color } : { name: '', color: (S.decks.length % 8) + 1 });
+  return html`<${Modal} title=${t(deck ? 'editDeck' : 'addDeck')} onClose=${onClose}>
+    <${Form} onSave=${saver('decks', deck, onClose, () => ({ name: f.name.trim(), color: f.color }))} onDelete=${deck && deleter(() => removeDeck(deck), onClose)}>
+      <${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>
+      <${Swatches} value=${f.color} onChange=${(color) => set({ color })} />
+      ${deck && html`<p class="quiet">${t('deckDelete')}</p>`}
+    <//><//>`;
+}
+
+export function CardForm({ card, deck, onClose }) {
+  const [f, set, on] = useForm(card ? pick(card, ['front', 'back']) : { front: '', back: '' });
+  const first = useRef();
+  const row = () => ({ front: f.front.trim(), back: f.back.trim() });
+  // En ajout, la fenêtre reste ouverte pour écrire plusieurs cartes à la suite.
+  const addNext = async () => {
+    await add('cards', { ...row(), deck_id: deck.id, due_day: today() });
+    set({ front: '', back: '' });
+    toast(t('cardAdded'));
+    first.current.focus();
+  };
+  return html`<${Modal} title=${t(card ? 'editCard' : 'addCard')} onClose=${onClose}>
+    <${Form} onSave=${card ? saver('cards', card, onClose, row) : addNext} onDelete=${card && deleter(() => remove('cards', card.id), onClose)}>
+      <${Field} label=${t('front')}><textarea ref=${first} rows="2" required maxlength="1000" dir="auto" autofocus value=${f.front} onInput=${on('front')}></textarea><//>
+      <${Field} label=${t('back2')}><textarea rows="2" required maxlength="1000" dir="auto" value=${f.back} onInput=${on('back')}></textarea><//>
     <//><//>`;
 }
 

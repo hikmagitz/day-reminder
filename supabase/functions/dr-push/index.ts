@@ -282,6 +282,27 @@ function nextBirthday(b, today) {
   return { date, inDays: dayNum(date) - dayNum(today), age: b.year ? parts(date)[0] - b.year : null };
 }
 
+const DAY_MIN = 1440;
+// Messages à afficher un jour donné, à une minute donnée. Une plage peut passer minuit (22:00 à 06:00).
+function activeMessages(messages, day, min) {
+  return messages.filter((raw) => {
+    const m = { repeat: 'daily', ...raw }; // messages enregistrés avant l'ajout des récurrences
+    const from = m.from_time ? timeToMin(m.from_time) : 0;
+    const to = m.to_time ? timeToMin(m.to_time) : DAY_MIN;
+    if (from === to) return occurs(m, day);
+    if (from < to) return occurs(m, day) && min >= from && min < to;
+    return (occurs(m, day) && min >= from) || (occurs(m, addDays(day, -1)) && min < to);
+  });
+}
+
+// Flashcards : plus une carte est sue, plus elle revient tard (en jours, selon le niveau).
+const CARD_DELAYS = [0, 1, 3, 7, 14, 30, 60];
+const isDue = (card, today) => card.due_day <= today;
+function gradeCard(card, known, today) {
+  const level = known ? Math.min(card.level + 1, CARD_DELAYS.length - 1) : 0;
+  return { level, due_day: addDays(today, CARD_DELAYS[level]) };
+}
+
 // Un élément différent chaque jour, le même toute la journée.
 const pickForDay = (list, day) => (list.length ? list[dayNum(day) % list.length] : null);
 
@@ -333,9 +354,7 @@ function dueReminders({ profile, tasks, completions, birthdays, words }, now = n
 
   if (profile.morning_time) {
     const todo = tasksOn(tasks, today).filter((t) => !done.has(t.id + today));
-    const word = pickForDay(words, today);
-    const lines = [];
-    if (word) lines.push(`« ${word.body} » ${word.author}`);
+    const lines = activeMessages(words, today, min).slice(0, 2).map((m) => (m.author ? `${m.author} : ${m.body}` : m.body));
     if (todo.length) lines.push(todo.slice(0, 4).map((t) => t.title).join(', ') + (todo.length > 4 ? '…' : ''));
     if (lines.length) out.push({ key: `morning:${today}`, title: todo.length ? text.tasks(todo.length) : text.today, body: lines.join('\n'), url: '#/' });
   }

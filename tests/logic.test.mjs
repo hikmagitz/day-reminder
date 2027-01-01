@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, localNow, nextBirthday, occurs, period, report, score, shiftPeriod } from '../js/logic.js';
+import { activeMessages, addDays, gradeCard, localNow, nextBirthday, occurs, period, report, score, shiftPeriod } from '../js/logic.js';
 import { dueReminders } from '../js/reminders.js';
 
 const run = (from, n, points = 1) => Array.from({ length: n }, (_, i) => ({ task_id: 't', day: addDays(from, i), points }));
@@ -82,3 +82,23 @@ test('résumé du matin, anniversaire et bilan mensuel', () => {
 });
 
 test('heure locale', () => assert.deepEqual(localNow(new Date('2027-01-01T23:30:00Z'), 'Europe/Paris'), { day: '2027-01-02', min: 30 }));
+
+test('messages : récurrence, moment, et plage qui passe minuit', () => {
+  const m = (o) => ({ body: 'x', repeat: 'daily', weekdays: [], start_day: '2027-01-01', end_day: null, from_time: null, to_time: null, ...o });
+  const on = (o, day, min) => activeMessages([m(o)], day, min).length === 1;
+  assert.ok(on({}, '2027-01-01', 0) && on({}, '2027-01-05', 1439) && !on({}, '2026-12-31', 600));
+  const evening = { from_time: '18:00:00' };
+  assert.ok(!on(evening, '2027-01-01', 1079) && on(evening, '2027-01-01', 1080));
+  const morning = { from_time: '06:00', to_time: '12:00' };
+  assert.ok(on(morning, '2027-01-01', 360) && !on(morning, '2027-01-01', 720));
+  const night = { repeat: 'weekly', weekdays: [1], from_time: '22:00', to_time: '06:00' }; // lundi 4 janvier
+  assert.ok(on(night, '2027-01-04', 1380) && on(night, '2027-01-05', 120) && !on(night, '2027-01-04', 120) && !on(night, '2027-01-05', 1380));
+  assert.ok(on({ repeat: 'none', start_day: '2027-01-03' }, '2027-01-03', 5) && !on({ repeat: 'none', start_day: '2027-01-03' }, '2027-01-04', 5));
+  assert.equal(activeMessages([{ body: 'ancien', author: 'L' }], '2027-01-01', 0).length, 1); // avant la mise à jour de la base
+});
+
+test('flashcards : une carte sue revient de plus en plus tard', () => {
+  assert.deepEqual(gradeCard({ level: 0 }, true, '2027-01-01'), { level: 1, due_day: '2027-01-02' });
+  assert.deepEqual(gradeCard({ level: 6 }, true, '2027-01-01'), { level: 6, due_day: '2027-03-02' });
+  assert.deepEqual(gradeCard({ level: 4 }, false, '2027-01-01'), { level: 0, due_day: '2027-01-01' });
+});

@@ -1,18 +1,18 @@
 import { html, useState } from '../../vendor/preact-htm.js';
-import { STREAK_LENGTH, addDays, nextBirthday, pickForDay, score, tasksOn } from '../logic.js';
+import { STREAK_LENGTH, activeMessages, addDays, isDue, nextBirthday, pickForDay, score, tasksOn } from '../logic.js';
 import { Button, Empty, Icon, IconButton, TaskRow } from '../ui.js';
 import { BirthdayForm, PhotoForm, TaskForm, WordForm } from '../forms.js';
-import { S, isDone, today } from '../store.js';
+import { S, clock, isDone, today } from '../store.js';
 import { fmtDate, fmtInDays, fmtNum, t } from '../i18n.js';
 
-// La page de cahier : le mot du jour, avec un dessin scotché à côté.
+// La page de cahier : les messages prévus à cette heure, avec un dessin scotché à côté.
 function Notebook({ open }) {
-  const day = today();
-  const word = pickForDay(S.words, day);
+  const { day, min } = clock();
+  const messages = activeMessages(S.words, day, min);
   const photo = pickForDay(S.photos.filter((p) => S.urls[p.path]), day);
   return html`<div class="notebook">
-    <div class="note"><p class="note-body" dir="auto">${word ? word.body : t('noWordYet')}</p>${word && html`<p class="note-by" dir="auto">${word.author}</p>`}
-      <div class="note-actions"><${Button} icon="heart" onClick=${() => open('word')}>${t('addWord')}<//><${Button} icon="camera" onClick=${() => open('photo')}>${t('addPhoto')}<//></div></div>
+    <div class="note">${messages.map((m) => html`<button type="button" class="note-msg" key=${m.id} onClick=${() => open('word', m)}><span class="note-body" dir="auto">${m.body}</span>${m.author && html`<span class="note-by" dir="auto">${m.author}</span>`}</button>`)}
+      <div class="note-actions"><${Button} icon="plus" onClick=${() => open('word')}>${t('addWord')}<//><${Button} icon="camera" onClick=${() => open('photo')}>${t('addPhoto')}<//></div></div>
     ${photo ? html`<a class="taped" href="#/memories"><img src=${S.urls[photo.path]} alt=${photo.caption || t(photo.kind)} /><span dir="auto">${photo.caption || photo.author}</span></a>`
     : html`<button type="button" class="taped blank" onClick=${() => open('photo')}><${Icon} name="camera" size=${28} /><span>${t('noPhotoYet')}</span></button>`}
   </div>`;
@@ -35,21 +35,23 @@ export function Home() {
   const list = tasksOn(S.tasks, day);
   const left = list.filter((x) => !isDone(x.id, day)).length;
   const soon = S.birthdays.map((b) => ({ ...b, next: nextBirthday(b, day) })).filter((b) => b.next.inDays <= 30).sort((a, b) => a.next.inDays - b.next.inDays);
+  const dueCards = S.cards.filter((c) => isDue(c, day)).length;
   const lastMonth = addDays(day.slice(0, 8) + '01', -1);
   const recap = Number(day.slice(8)) <= 7 && S.completions.some((c) => c.day.startsWith(lastMonth.slice(0, 7)));
   return html`<section class="page home">
     <header class="page-head"><div><p class="date">${fmtDate(day)}</p><h1 dir="auto">${S.profile.name ? t('hello', { name: S.profile.name }) : t('today')}</h1></div></header>
-    <${Notebook} open=${(kind) => setDialog({ kind })} />
+    <${Notebook} open=${(kind, item) => setDialog({ kind, item })} />
     ${recap && html`<a class="recap" href="#/reports/month/${lastMonth}"><span>${t('recapReady', { month: fmtDate(lastMonth, 'month') })}</span><strong>${t('seeRecap')}</strong></a>`}
     <div class="home-cols">
       <section class="card"><header class="card-head"><h2>${t('todayTasks')}</h2><${IconButton} icon="plus" label=${t('addTask')} onClick=${() => setDialog({ kind: 'task' })} /></header>
         ${list.length ? html`<ul class="tasks">${list.map((x) => html`<${TaskRow} key=${x.id} task=${x} day=${day} onEdit=${(task) => setDialog({ kind: 'task', task })} />`)}</ul>${!left && html`<p class="all-done">${t('allDone')}</p>`}`
     : html`<${Empty} action=${html`<${Button} icon="plus" kind="primary" onClick=${() => setDialog({ kind: 'task' })}>${t('addTask')}<//>`}>${t('noTasksToday')}<//>`}</section>
       <div class="stack"><${Stickers} />
+        ${dueCards > 0 && html`<a class="card due-cards" href="#/cards"><${Icon} name="layers" /><span>${t('cards')}</span><strong>${t('dueCount', { n: dueCards })}</strong></a>`}
         ${soon.length > 0 && html`<section class="card"><header class="card-head"><h2>${t('upcoming')}</h2></header><ul class="lines">${soon.slice(0, 4).map((b) => html`<li key=${b.id}><button type="button" onClick=${() => setDialog({ kind: 'birthday', item: b })}><${Icon} name="cake" /><span dir="auto">${b.name}</span><small>${fmtInDays(b.next.inDays)}</small></button></li>`)}</ul></section>`}</div>
     </div>
     ${dialog?.kind === 'task' && html`<${TaskForm} task=${dialog.task} onClose=${close} />`}
-    ${dialog?.kind === 'word' && html`<${WordForm} onClose=${close} />`}
+    ${dialog?.kind === 'word' && html`<${WordForm} word=${dialog.item} onClose=${close} />`}
     ${dialog?.kind === 'photo' && html`<${PhotoForm} onClose=${close} />`}
     ${dialog?.kind === 'birthday' && html`<${BirthdayForm} item=${dialog.item} onClose=${close} />`}
   </section>`;

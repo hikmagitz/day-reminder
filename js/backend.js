@@ -2,7 +2,9 @@
 import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
 import { demoData } from './demo.js';
 
-export const TABLES = ['projects', 'tasks', 'completions', 'birthdays', 'words', 'photos', 'transactions'];
+export const TABLES = ['projects', 'tasks', 'completions', 'birthdays', 'words', 'photos', 'transactions', 'decks', 'cards'];
+// Tables ajoutées par 03-flashcards-messages.sql : l'app marche encore si ce script n'est pas lancé.
+const ADDED = ['decks', 'cards'];
 const BUCKET = 'dr-photos';
 const PAGE = 1000; // Supabase renvoie au plus 1000 lignes par requête
 const URL_LIFE = 24 * 3600;
@@ -42,8 +44,14 @@ function supabaseBackend() {
     signOut: async () => { const { error } = await sb.auth.signOut({ scope: 'local' }); if (error) throw error; },
 
     async load() {
-      const [profile, ...lists] = await Promise.all([from('profiles').select('*').maybeSingle().then(unwrap), ...TABLES.map(all)]);
-      return { profile, ...Object.fromEntries(TABLES.map((name, i) => [name, lists[i]])) };
+      let outdated = false;
+      const list = (table) => all(table).catch((e) => {
+        if (!ADDED.includes(table) || e.code !== 'PGRST205') throw e;
+        outdated = true;
+        return [];
+      });
+      const [profile, ...lists] = await Promise.all([from('profiles').select('*').maybeSingle().then(unwrap), ...TABLES.map(list)]);
+      return { profile, outdated, ...Object.fromEntries(TABLES.map((name, i) => [name, lists[i]])) };
     },
     insert: async (table, row) => unwrap(await from(table).insert(row).select().single()),
     update: async (table, id, patch) => unwrap(await from(table).update(patch).eq('id', id).select().single()),
@@ -73,7 +81,7 @@ function supabaseBackend() {
 }
 
 function demoBackend() {
-  const KEY = 'dr-demo';
+  const KEY = 'dr-demo-2';
   let data;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch { /* stockage indisponible : on garde tout en mémoire */ }
   data ||= demoData();
@@ -86,7 +94,7 @@ function demoBackend() {
     load: async () => structuredClone(data),
     async insert(table, row) { const saved = { id: crypto.randomUUID(), created_at: now(), ...row }; data[table].push(saved); keep(); return { ...saved }; },
     async update(table, id, patch) { const row = data[table].find((r) => r.id === id); Object.assign(row, patch); keep(); return { ...row }; },
-    async remove(table, id) { data[table] = data[table].filter((r) => r.id !== id); keep(); },
+    async remove(table, id) { data[table] = data[table].filter((r) => r.id !== id); if (table === 'decks') data.cards = data.cards.filter((c) => c.deck_id !== id); keep(); },
     async saveProfile(row) { data.profile = { ...data.profile, ...row }; keep(); return { ...data.profile }; },
     uploadPhoto: (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }),
     removePhoto: async () => {},

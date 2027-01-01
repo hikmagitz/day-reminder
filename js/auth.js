@@ -46,7 +46,7 @@ export function Auth() {
   const label = { signIn: 'signIn', signUp: 'signUp', forgot: 'sendReset', newPassword: 'save' }[mode];
   const isNew = mode === 'signUp' || mode === 'newPassword';
   return html`<main class="auth"><div class="auth-in"><${LangPicker} />
-    <h1>${mode === 'newPassword' ? t('newPassword') : t('app')}</h1><p class="hand tagline">${t('tagline')}</p>
+    <h1>${mode === 'newPassword' ? t('newPassword') : t('app')}</h1>
     ${msg && html`<p class="msg ${msg.bad ? 'bad' : ''}" role=${msg.bad ? 'alert' : 'status'}>${t(msg.key)}</p>`}
     <form onSubmit=${submit} class="fields">
       ${mode === 'signUp' && html`<${Field} label=${t('firstName')}><input required maxlength="80" autocomplete="given-name" dir="auto" value=${f.name} onInput=${on('name')} /><//>`}

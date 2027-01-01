@@ -132,5 +132,26 @@ export function nextBirthday(b, today) {
   return { date, inDays: dayNum(date) - dayNum(today), age: b.year ? parts(date)[0] - b.year : null };
 }
 
+const DAY_MIN = 1440;
+// Messages à afficher un jour donné, à une minute donnée. Une plage peut passer minuit (22:00 à 06:00).
+export function activeMessages(messages, day, min) {
+  return messages.filter((raw) => {
+    const m = { repeat: 'daily', ...raw }; // messages enregistrés avant l'ajout des récurrences
+    const from = m.from_time ? timeToMin(m.from_time) : 0;
+    const to = m.to_time ? timeToMin(m.to_time) : DAY_MIN;
+    if (from === to) return occurs(m, day);
+    if (from < to) return occurs(m, day) && min >= from && min < to;
+    return (occurs(m, day) && min >= from) || (occurs(m, addDays(day, -1)) && min < to);
+  });
+}
+
+// Flashcards : plus une carte est sue, plus elle revient tard (en jours, selon le niveau).
+export const CARD_DELAYS = [0, 1, 3, 7, 14, 30, 60];
+export const isDue = (card, today) => card.due_day <= today;
+export function gradeCard(card, known, today) {
+  const level = known ? Math.min(card.level + 1, CARD_DELAYS.length - 1) : 0;
+  return { level, due_day: addDays(today, CARD_DELAYS[level]) };
+}
+
 // Un élément différent chaque jour, le même toute la journée.
 export const pickForDay = (list, day) => (list.length ? list[dayNum(day) % list.length] : null);
