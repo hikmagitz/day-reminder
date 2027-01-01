@@ -1,9 +1,9 @@
 // Ouvre l'app même sans réseau et affiche les notifications. Les données ne sont jamais mises en cache ici.
-const CACHE = 'day-reminder-v2';
+const CACHE = 'day-reminder-v3';
 const SHELL = ['./', 'css/app.css', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/preact-htm.js', 'icons/icon-192.png', 'icons/icon.svg',
   ...['arabic', 'latin', 'latin-ext'].map((s) => `vendor/fonts/readex-pro-${s}-wght-normal.woff2`),
   ...['arabic', 'latin'].map((s) => `vendor/fonts/playpen-sans-arabic-${s}-wght-normal.woff2`),
-  ...['app', 'auth', 'backend', 'charts', 'config', 'demo', 'forms', 'i18n', 'icons', 'logic', 'notify', 'reminders', 'store', 'ui'].map((n) => `js/${n}.js`),
+  ...['app', 'auth', 'backend', 'charts', 'config', 'demo', 'forms', 'i18n', 'icons', 'logic', 'notify', 'packs', 'reminders', 'store', 'ui'].map((n) => `js/${n}.js`),
   ...['birthdays', 'cards', 'home', 'memories', 'money', 'planning', 'projects', 'reports', 'settings'].map((n) => `js/pages/${n}.js`)];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));

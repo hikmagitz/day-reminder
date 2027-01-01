@@ -2,8 +2,9 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { gradeCard, isDue } from '../logic.js';
 import { Button, Dot, Empty, IconButton, Page } from '../ui.js';
 import { CardForm, DeckForm } from '../forms.js';
-import { S, attempt, today, update } from '../store.js';
-import { fmtDate, t } from '../i18n.js';
+import { S, addPack, attempt, today, update } from '../store.js';
+import { readyPacks } from '../packs.js';
+import { fmtDate, getLang, t } from '../i18n.js';
 
 function shuffled(list) {
   const out = [...list];
@@ -12,6 +13,15 @@ function shuffled(list) {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+function ReadyPacks() {
+  const [busy, setBusy] = useState(false);
+  const packs = readyPacks(getLang()).filter((p) => !S.decks.some((d) => p.names.includes(d.name)));
+  if (!packs.length) return null;
+  const take = async (pack) => { setBusy(true); await attempt(() => addPack(pack), t('saved')); setBusy(false); };
+  return html`<section class="card"><header class="card-head"><h2>${t('ready')}</h2></header><p class="quiet">${t('readyHint')}</p>
+    <ul class="lines">${packs.map((p) => html`<li class="line" key=${p.id}><${Dot} color=${p.color} /><span class="tx"><span dir="auto">${p.name}</span><small>${t('cardCount', { n: p.cards.length })}</small></span><${Button} icon="plus" disabled=${busy} aria-label=${`${t('addReady')} : ${p.name}`} onClick=${() => take(p)}>${t('addReady')}<//></li>`)}</ul></section>`;
 }
 
 // Une carte à la fois. « À revoir » la remet à la fin de la pile.
@@ -59,6 +69,7 @@ export function Cards() {
           <details class="numbers"><summary>${t('showCards')}</summary><ul class="lines">${cards.map((c) => html`<li key=${c.id}><button type="button" onClick=${() => setDialog({ kind: 'card', deck, card: c })}><span class="tx"><span dir="auto">${c.front}</span><small dir="auto">${c.back}</small></span><small>${t('nextReview', { d: isDue(c, today()) ? t('today') : fmtDate(c.due_day, 'short') })}</small></button></li>`)}</ul></details>`
     : html`<${Empty} action=${html`<${Button} icon="plus" onClick=${() => setDialog({ kind: 'card', deck })}>${t('addCard')}<//>`}>${t('noCards')}<//>`}</section>`;
   }) : html`<${Empty} action=${addButton}>${t('noDecks')}<//>`}
+    <${ReadyPacks} />
     ${dialog?.kind === 'deck' && html`<${DeckForm} deck=${dialog.deck} onClose=${close} />`}
     ${dialog?.kind === 'card' && html`<${CardForm} card=${dialog.card} deck=${dialog.deck} onClose=${close} />`}
   <//>`;

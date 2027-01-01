@@ -54,6 +54,7 @@ function supabaseBackend() {
       return { profile, outdated, ...Object.fromEntries(TABLES.map((name, i) => [name, lists[i]])) };
     },
     insert: async (table, row) => unwrap(await from(table).insert(row).select().single()),
+    insertMany: async (table, rows) => unwrap(await from(table).insert(rows).select()),
     update: async (table, id, patch) => unwrap(await from(table).update(patch).eq('id', id).select().single()),
     remove: async (table, id) => unwrap(await from(table).delete().eq('id', id)),
     saveProfile: async (row) => unwrap(await from('profiles').upsert(row).select().single()),
@@ -93,6 +94,7 @@ function demoBackend() {
     signOut: async () => {},
     load: async () => structuredClone(data),
     async insert(table, row) { const saved = { id: crypto.randomUUID(), created_at: now(), ...row }; data[table].push(saved); keep(); return { ...saved }; },
+    async insertMany(table, rows) { return Promise.all(rows.map((r) => this.insert(table, r))); },
     async update(table, id, patch) { const row = data[table].find((r) => r.id === id); Object.assign(row, patch); keep(); return { ...row }; },
     async remove(table, id) { data[table] = data[table].filter((r) => r.id !== id); if (table === 'decks') data.cards = data.cards.filter((c) => c.deck_id !== id); keep(); },
     async saveProfile(row) { data.profile = { ...data.profile, ...row }; keep(); return { ...data.profile }; },

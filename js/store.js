@@ -1,6 +1,6 @@
 import { useEffect, useState } from '../vendor/preact-htm.js';
 import { backend, isDemo } from './backend.js';
-import { localNow } from './logic.js';
+import { addDays, localNow } from './logic.js';
 import { LANGS, setLang, t } from './i18n.js';
 
 export const S = {
@@ -142,6 +142,17 @@ export async function toggleDone(task, day) {
   emit();
 }
 
+export async function addPack(pack) {
+  const deck = await add('decks', { name: pack.name, color: pack.color });
+  const now = Date.now();
+  try {
+    const saved = await backend.insertMany('cards', pack.cards.map((c, i) => ({
+      deck_id: deck.id, front: c.front, back: c.back, due_day: addDays(today(), c.wait), level: 0, created_at: new Date(now + i).toISOString(), // garde l'ordre du paquet
+    })));
+    S.cards = [...S.cards, ...saved];
+    emit();
+  } catch (e) { await remove('decks', deck.id).catch(() => {}); throw e; }
+}
 export async function removeDeck(deck) {
   await remove('decks', deck.id); // la base supprime aussi ses cartes
   S.cards = S.cards.filter((c) => c.deck_id !== deck.id);

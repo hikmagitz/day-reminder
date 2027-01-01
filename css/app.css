@@ -178,7 +178,7 @@ input[type='time'], input[type='date'] { appearance: none; }
 
 .lines li { border-block-start: 1px solid var(--line); }
 .lines li:first-child { border: 0; }
-.lines li > button, .line { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .375rem 0; border: 0; background: none; text-align: start; }
+.lines li > button:not(.btn), .line { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .375rem 0; border: 0; background: none; text-align: start; }
 .lines li > button > span, .line > span { flex: 1; min-width: 0; }
 .lines strong { font-weight: 600; text-align: end; }
 .tx { display: grid; }
@@ -270,6 +270,8 @@ thead th { color: var(--ink2); } td { text-align: end; font-variant-numeric: tab
 .flash { display: grid; align-content: center; justify-items: center; gap: 1.25rem; min-height: 18rem; padding: 2rem 1.25rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: .875rem; }
 .flash p { font-size: 1.5rem; line-height: 1.4; white-space: pre-line; max-width: 32ch; }
 .flash .answer { border-block-start: 1px solid var(--line); padding-block-start: 1.25rem; color: var(--pen); min-width: 8rem; }
+/* Arabe et prononciation sur des lignes séparées : chacune garde son sens de lecture. */
+.flash p, .lines small { unicode-bidi: plaintext; white-space: pre-line; }
 .flash-actions { display: flex; gap: .75rem; }
 .flash-actions .btn { flex: 1; min-height: 3.25rem; }
 .shown-now { color: var(--good); font-weight: 600; }
