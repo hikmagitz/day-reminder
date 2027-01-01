@@ -10,13 +10,13 @@ import { Projects } from './pages/projects.js';
 import { Reports } from './pages/reports.js';
 import { Money } from './pages/money.js';
 import { Memories } from './pages/memories.js';
-import { Cards } from './pages/cards.js';
+import { Cards, Syrian } from './pages/cards.js';
 import { Birthdays } from './pages/birthdays.js';
 import { Settings } from './pages/settings.js';
 
 const PAGES = {
   home: [Home, 'house'], planning: [Planning, 'calendar-days'], projects: [Projects, 'layout-grid'], money: [Money, 'wallet'],
-  cards: [Cards, 'layers'], reports: [Reports, 'chart-column'], memories: [Memories, 'message-square'], birthdays: [Birthdays, 'cake'], settings: [Settings, 'settings'],
+  syrian: [Syrian, 'languages'], cards: [Cards, 'layers'], reports: [Reports, 'chart-column'], memories: [Memories, 'message-square'], birthdays: [Birthdays, 'cake'], settings: [Settings, 'settings'],
 };
 const IN_BAR = ['home', 'planning', 'projects', 'money']; // le reste est sous « Plus » sur téléphone
 

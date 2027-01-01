@@ -2,6 +2,7 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { STREAK_LENGTH, activeMessages, addDays, isDue, nextBirthday, pickForDay, score, tasksOn } from '../logic.js';
 import { Button, Empty, Icon, IconButton, TaskRow } from '../ui.js';
 import { BirthdayForm, PhotoForm, TaskForm, WordForm } from '../forms.js';
+import { isSyrian } from '../packs.js';
 import { S, clock, isDone, today } from '../store.js';
 import { fmtDate, fmtInDays, fmtNum, t } from '../i18n.js';
 
@@ -35,7 +36,9 @@ export function Home() {
   const list = tasksOn(S.tasks, day);
   const left = list.filter((x) => !isDone(x.id, day)).length;
   const soon = S.birthdays.map((b) => ({ ...b, next: nextBirthday(b, day) })).filter((b) => b.next.inDays <= 30).sort((a, b) => a.next.inDays - b.next.inDays);
-  const dueCards = S.cards.filter((c) => isDue(c, day)).length;
+  const syrianDecks = new Set(S.decks.filter(isSyrian).map((d) => d.id));
+  const due = { syrian: 0, cards: 0 };
+  for (const c of S.cards) if (isDue(c, day)) due[syrianDecks.has(c.deck_id) ? 'syrian' : 'cards']++;
   const lastMonth = addDays(day.slice(0, 8) + '01', -1);
   const recap = Number(day.slice(8)) <= 7 && S.completions.some((c) => c.day.startsWith(lastMonth.slice(0, 7)));
   return html`<section class="page home">
@@ -47,7 +50,7 @@ export function Home() {
         ${list.length ? html`<ul class="tasks">${list.map((x) => html`<${TaskRow} key=${x.id} task=${x} day=${day} onEdit=${(task) => setDialog({ kind: 'task', task })} />`)}</ul>${!left && html`<p class="all-done">${t('allDone')}</p>`}`
     : html`<${Empty} action=${html`<${Button} icon="plus" kind="primary" onClick=${() => setDialog({ kind: 'task' })}>${t('addTask')}<//>`}>${t('noTasksToday')}<//>`}</section>
       <div class="stack"><${Stickers} />
-        ${dueCards > 0 && html`<a class="card due-cards" href="#/cards"><${Icon} name="layers" /><span>${t('cards')}</span><strong>${t('dueCount', { n: dueCards })}</strong></a>`}
+        ${[['syrian', 'languages'], ['cards', 'layers']].map(([key, icon]) => due[key] > 0 && html`<a class="card due-cards" key=${key} href="#/${key}"><${Icon} name=${icon} /><span>${t(key)}</span><strong>${t('dueCount', { n: due[key] })}</strong></a>`)}
         ${soon.length > 0 && html`<section class="card"><header class="card-head"><h2>${t('upcoming')}</h2></header><ul class="lines">${soon.slice(0, 4).map((b) => html`<li key=${b.id}><button type="button" onClick=${() => setDialog({ kind: 'birthday', item: b })}><${Icon} name="cake" /><span dir="auto">${b.name}</span><small>${fmtInDays(b.next.inDays)}</small></button></li>`)}</ul></section>`}</div>
     </div>
     ${dialog?.kind === 'task' && html`<${TaskForm} task=${dialog.task} onClose=${close} />`}

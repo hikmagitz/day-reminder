@@ -70,6 +70,10 @@ Bonne fête / Joyeux anniversaire (à un homme)|Happy holiday / Happy birthday (
 Si Dieu le veut|God willing|إن شاء الله|nchalla` },
 ];
 
+// Un paquet syrien se reconnaît à son nom, que l'app ne laisse pas modifier.
+const NAMES = new Set(PACKS.flatMap((p) => p.name));
+export const isSyrian = (deck) => NAMES.has(deck.name);
+
 const english = (latin) => latin.replace(/ch/g, 'sh').replace(/ou/g, 'u');
 const PER_DAY = 5; // cinq nouvelles phrases par jour, pour ne pas tout recevoir d'un coup
 

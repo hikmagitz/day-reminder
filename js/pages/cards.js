@@ -3,7 +3,7 @@ import { gradeCard, isDue } from '../logic.js';
 import { Button, Dot, Empty, IconButton, Page } from '../ui.js';
 import { CardForm, DeckForm } from '../forms.js';
 import { S, addPack, attempt, today, update } from '../store.js';
-import { readyPacks } from '../packs.js';
+import { isSyrian, readyPacks } from '../packs.js';
 import { fmtDate, getLang, t } from '../i18n.js';
 
 function shuffled(list) {
@@ -13,15 +13,6 @@ function shuffled(list) {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-function ReadyPacks() {
-  const [busy, setBusy] = useState(false);
-  const packs = readyPacks(getLang()).filter((p) => !S.decks.some((d) => p.names.includes(d.name)));
-  if (!packs.length) return null;
-  const take = async (pack) => { setBusy(true); await attempt(() => addPack(pack), t('saved')); setBusy(false); };
-  return html`<section class="card"><header class="card-head"><h2>${t('ready')}</h2></header><p class="quiet">${t('readyHint')}</p>
-    <ul class="lines">${packs.map((p) => html`<li class="line" key=${p.id}><${Dot} color=${p.color} /><span class="tx"><span dir="auto">${p.name}</span><small>${t('cardCount', { n: p.cards.length })}</small></span><${Button} icon="plus" disabled=${busy} aria-label=${`${t('addReady')} : ${p.name}`} onClick=${() => take(p)}>${t('addReady')}<//></li>`)}</ul></section>`;
 }
 
 // Une carte à la fois. « À revoir » la remet à la fin de la pile.
@@ -51,15 +42,15 @@ function Study({ deck, practice, onClose }) {
   <//>`;
 }
 
-export function Cards() {
+// Liste de paquets, avec leurs cartes et la révision. Sert aux pages Flashcards et Syrien.
+function Decks({ title, decks, syrian, action, children }) {
   const [dialog, setDialog] = useState(null);
   const [study, setStudy] = useState(null);
   const close = () => setDialog(null);
-  if (S.outdated) return html`<${Page} title=${t('cards')}><${Empty}>${t('outdated')}<//><//>`;
+  if (S.outdated) return html`<${Page} title=${title}><${Empty}>${t('outdated')}<//><//>`;
   if (study) return html`<${Study} ...${study} onClose=${() => setStudy(null)} />`;
-  const addButton = html`<${Button} icon="plus" kind="primary" onClick=${() => setDialog({ kind: 'deck' })}>${t('addDeck')}<//>`;
-  return html`<${Page} title=${t('cards')} action=${S.decks.length > 0 && addButton}>
-    ${S.decks.length ? S.decks.map((deck) => {
+  return html`<${Page} title=${title} action=${action}>
+    ${decks.map((deck) => {
     const cards = S.cards.filter((c) => c.deck_id === deck.id);
     const due = cards.filter((c) => isDue(c, today())).length;
     return html`<section class="card" key=${deck.id}><header class="card-head"><h2 dir="auto"><${Dot} color=${deck.color} />${deck.name}</h2>
@@ -68,9 +59,30 @@ export function Cards() {
           <div class="btn-row deck-actions">${due > 0 && html`<${Button} kind="primary" onClick=${() => setStudy({ deck })}>${t('study')}<//>`}<${Button} onClick=${() => setStudy({ deck, practice: true })}>${t('practice')}<//></div>
           <details class="numbers"><summary>${t('showCards')}</summary><ul class="lines">${cards.map((c) => html`<li key=${c.id}><button type="button" onClick=${() => setDialog({ kind: 'card', deck, card: c })}><span class="tx"><span dir="auto">${c.front}</span><small dir="auto">${c.back}</small></span><small>${t('nextReview', { d: isDue(c, today()) ? t('today') : fmtDate(c.due_day, 'short') })}</small></button></li>`)}</ul></details>`
     : html`<${Empty} action=${html`<${Button} icon="plus" onClick=${() => setDialog({ kind: 'card', deck })}>${t('addCard')}<//>`}>${t('noCards')}<//>`}</section>`;
-  }) : html`<${Empty} action=${addButton}>${t('noDecks')}<//>`}
-    <${ReadyPacks} />
-    ${dialog?.kind === 'deck' && html`<${DeckForm} deck=${dialog.deck} onClose=${close} />`}
+  })}
+    ${children}
+    ${dialog?.kind === 'deck' && html`<${DeckForm} deck=${dialog.deck} fixedName=${syrian} onClose=${close} />`}
     ${dialog?.kind === 'card' && html`<${CardForm} card=${dialog.card} deck=${dialog.deck} onClose=${close} />`}
+  <//>`;
+}
+
+export function Cards() {
+  const [adding, setAdding] = useState(false);
+  const decks = S.decks.filter((d) => !isSyrian(d));
+  const addButton = html`<${Button} icon="plus" kind="primary" onClick=${() => setAdding(true)}>${t('addDeck')}<//>`;
+  return html`<${Decks} title=${t('cards')} decks=${decks} action=${decks.length > 0 && addButton}>
+    ${!decks.length && html`<${Empty} action=${addButton}>${t('noDecks')}<//>`}
+    ${adding && html`<${DeckForm} onClose=${() => setAdding(false)} />`}
+  <//>`;
+}
+
+export function Syrian() {
+  const [busy, setBusy] = useState(false);
+  const decks = S.decks.filter(isSyrian);
+  const packs = readyPacks(getLang()).filter((p) => !decks.some((d) => p.names.includes(d.name)));
+  const take = async (pack) => { setBusy(true); await attempt(() => addPack(pack), t('saved')); setBusy(false); };
+  return html`<${Decks} title=${t('syrianTitle')} decks=${decks} syrian>
+    <section class="card">${packs.length > 0 && html`<header class="card-head"><h2>${t('ready')}</h2></header>`}<p class="quiet">${t('readyHint')}</p>
+      ${packs.length > 0 && html`<ul class="lines">${packs.map((p) => html`<li class="line" key=${p.id}><${Dot} color=${p.color} /><span class="tx"><span dir="auto">${p.name}</span><small>${t('cardCount', { n: p.cards.length })}</small></span><${Button} icon="plus" disabled=${busy} aria-label=${`${t('addReady')} : ${p.name}`} onClick=${() => take(p)}>${t('addReady')}<//></li>`)}</ul>`}</section>
   <//>`;
 }

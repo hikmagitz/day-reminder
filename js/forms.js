@@ -117,11 +117,11 @@ export function WordForm({ word, onClose }) {
 
 const Swatches = ({ value, onChange }) => html`<div class="field"><span>${t('color')}</span><div class="swatches">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => html`<button type="button" aria-label=${`${t('color')} ${c}`} aria-pressed=${String(value === c)} onClick=${() => onChange(c)}><${Dot} color=${c} /></button>`)}</div></div>`;
 
-export function DeckForm({ deck, onClose }) {
+export function DeckForm({ deck, fixedName, onClose }) {
   const [f, set, on] = useForm(deck ? { name: deck.name, color: deck.color } : { name: '', color: (S.decks.length % 8) + 1 });
   return html`<${Modal} title=${t(deck ? 'editDeck' : 'addDeck')} onClose=${onClose}>
     <${Form} onSave=${saver('decks', deck, onClose, () => ({ name: f.name.trim(), color: f.color }))} onDelete=${deck && deleter(() => removeDeck(deck), onClose)}>
-      <${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>
+      ${!fixedName && html`<${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>`}
       <${Swatches} value=${f.color} onChange=${(color) => set({ color })} />
       ${deck && html`<p class="quiet">${t('deckDelete')}</p>`}
     <//><//>`;

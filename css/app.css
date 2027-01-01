@@ -315,9 +315,9 @@ thead th { color: var(--ink2); } td { text-align: end; font-variant-numeric: tab
   .nav a[aria-current] { background: none; }
   .nav .more[data-here='true'] { color: var(--pen); }
   .nav.open .extra { display: grid; order: -1; }
-  .nav.open { grid-template-columns: repeat(20, minmax(0, 1fr)); }
-  .nav.open > * { grid-column: span 4; }
-  .nav.open .extra { grid-column: span 4; border-block-end: 1px solid var(--line); border-radius: 0; }
+  .nav.open { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+  .nav.open > * { grid-column: span 3; }
+  .nav.open .extra { grid-column: span 5; border-block-end: 1px solid var(--line); border-radius: 0; }
   .toast-box { inset-block-end: calc(5rem + env(safe-area-inset-bottom)); }
   .notebook { gap: 0 1rem; grid-template-columns: minmax(0, 1fr) 9.5rem; padding: 2rem 1rem 1.5rem; padding-inline-start: 2.75rem; }
   .note { display: contents; }
