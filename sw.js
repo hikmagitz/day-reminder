@@ -1,12 +1,12 @@
 // Ouvre l'app même sans réseau et affiche les notifications. Les données ne sont jamais mises en cache ici.
-const CACHE = 'day-reminder-v6';
+const CACHE = 'day-reminder-v7';
 const SHELL = ['./', 'css/app.css', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/preact-htm.js', 'icons/icon-192.png', 'icons/icon.svg',
   ...['arabic', 'latin', 'latin-ext'].map((s) => `vendor/fonts/readex-pro-${s}-wght-normal.woff2`),
   ...['arabic', 'latin'].map((s) => `vendor/fonts/playpen-sans-arabic-${s}-wght-normal.woff2`),
   ...['app', 'auth', 'backend', 'charts', 'config', 'demo', 'forms', 'i18n', 'icons', 'logic', 'notify', 'packs', 'reminders', 'store', 'ui', 'voice'].map((n) => `js/${n}.js`),
   ...['birthdays', 'cards', 'home', 'memories', 'money', 'planning', 'projects', 'reports', 'settings'].map((n) => `js/pages/${n}.js`)];
 
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Le stockage est partagé avec les autres apps du même site : on ne supprime que nos anciennes versions.
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((keys) => Promise.all(keys.filter((k) => k.startsWith('day-reminder-') && k !== CACHE).map((k) => caches.delete(k))))
@@ -15,8 +15,8 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Réseau d'abord, pour toujours avoir la dernière version.
-  e.respondWith(fetch(e.request).then((res) => {
+  // Réseau d'abord, en revérifiant chaque fichier : sinon l'app peut mélanger deux versions pendant dix minutes.
+  e.respondWith(fetch(e.request, e.request.mode === 'navigate' ? undefined : { cache: 'no-cache' }).then((res) => {
     if (res.ok && !url.search) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
     return res;
   }).catch(async () => {

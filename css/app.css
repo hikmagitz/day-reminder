@@ -284,6 +284,16 @@ thead th { color: var(--ink2); } td { text-align: end; font-variant-numeric: tab
 
 .card-line { display: flex; align-items: center; gap: 12px; }
 .card-line .tx small:last-child { opacity: .8; }
+.phrases summary { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; cursor: pointer; list-style: none; color: var(--pen); font-weight: 600; }
+.phrases summary::-webkit-details-marker { display: none; }
+.phrases summary .icon { margin-inline-start: auto; flex: none; }
+.phrases[open] > summary .icon { transform: rotate(180deg); }
+.pack summary { color: var(--ink); }
+.pack summary small { color: var(--ink2); font-weight: 400; }
+.phrase { gap: .125rem; padding-block: .5rem; }
+.phrase strong { font-size: 1.375rem; line-height: 1.5; font-weight: 500; }
+.phrase em { font-style: normal; color: var(--pen); }
+.card-line .phrase small:last-child { opacity: 1; }
 .card-line > button > .icon { color: var(--ink2); }
 .btn.recording { background: var(--bad); border-color: var(--bad); color: var(--surface); }
 

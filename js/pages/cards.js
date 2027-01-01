@@ -4,7 +4,7 @@ import { Button, Dot, Empty, Icon, IconButton, Page } from '../ui.js';
 import { CardForm, DeckForm, PhraseForm } from '../forms.js';
 import { PlayButton } from '../voice.js';
 import { S, addPack, attempt, today, update } from '../store.js';
-import { isSyrian, readyPacks } from '../packs.js';
+import { isSyrian, readyPacks, splitPhrase } from '../packs.js';
 import { fmtDate, getLang, t } from '../i18n.js';
 
 function shuffled(list) {
@@ -43,6 +43,12 @@ function Study({ deck, practice, onClose }) {
   <//>`;
 }
 
+// Une phrase syrienne lisible d'un coup d'œil : sens, arabe, prononciation, réponse habituelle.
+function Phrase({ card }) {
+  const { arabic, latin, reply } = splitPhrase(card.back);
+  return html`<span class="tx phrase"><span dir="auto">${card.front}</span><strong dir="auto">${arabic}</strong>${latin && html`<em dir="auto">${latin}</em>`}${reply && html`<small dir="auto">↩ ${reply}</small>`}</span>`;
+}
+
 // Liste de paquets, avec leurs cartes et la révision. Sert aux pages Flashcards et Syrien.
 function Decks({ title, decks, syrian, action, children }) {
   const Editor = syrian ? PhraseForm : CardForm;
@@ -60,7 +66,7 @@ function Decks({ title, decks, syrian, action, children }) {
           <span class="head-actions"><${IconButton} icon="plus" label=${addLabel} onClick=${() => setDialog({ kind: 'card', deck })} /><${IconButton} icon="pencil" label=${t('edit')} onClick=${() => setDialog({ kind: 'deck', deck })} /></span></header>
         ${cards.length ? html`<p class="project-foot"><span>${t('cardCount', { n: cards.length })}</span><strong>${t('dueCount', { n: due })}</strong></p>
           <div class="btn-row deck-actions">${due > 0 && html`<${Button} kind="primary" onClick=${() => setStudy({ deck })}>${t('study')}<//>`}<${Button} onClick=${() => setStudy({ deck, practice: true })}>${t('practice')}<//></div>
-          <details class="numbers"><summary>${t(syrian ? 'showPhrases' : 'showCards')}</summary><ul class="lines">${cards.map((c) => html`<li class="card-line" key=${c.id}><${PlayButton} card=${c} /><button type="button" onClick=${() => setDialog({ kind: 'card', deck, card: c })}><span class="tx"><span dir="auto">${c.front}</span><small dir="auto">${c.back}</small><small>${t('nextReview', { d: isDue(c, today()) ? t('today') : fmtDate(c.due_day, 'short') })}</small></span><${Icon} name="pencil" size=${18} /></button></li>`)}</ul></details>`
+          <details class=${syrian ? 'phrases' : 'numbers'}><summary>${t(syrian ? 'showPhrases' : 'showCards')}${syrian && html`<${Icon} name="chevron-down" />`}</summary><ul class="lines">${cards.map((c) => html`<li class="card-line" key=${c.id}><${PlayButton} card=${c} /><button type="button" onClick=${() => setDialog({ kind: 'card', deck, card: c })}>${syrian ? html`<${Phrase} card=${c} />` : html`<span class="tx"><span dir="auto">${c.front}</span><small dir="auto">${c.back}</small><small>${t('nextReview', { d: isDue(c, today()) ? t('today') : fmtDate(c.due_day, 'short') })}</small></span>`}<${Icon} name="pencil" size=${18} /></button></li>`)}</ul></details>`
     : html`<${Empty} action=${html`<${Button} icon="plus" onClick=${() => setDialog({ kind: 'card', deck })}>${addLabel}<//>`}>${t('noCards')}<//>`}</section>`;
   })}
     ${children}
@@ -86,8 +92,10 @@ export function Syrian() {
   const packs = readyPacks(getLang()).filter((p) => !decks.some((d) => p.names.includes(d.name)));
   const take = async (pack) => { setBusy(true); await attempt(() => addPack(pack), t('saved')); setBusy(false); };
   return html`<${Decks} title=${t('syrianTitle')} decks=${decks} syrian action=${html`<${Button} icon="plus" kind="primary" onClick=${() => setAdding(true)}>${t('addPhrase')}<//>`}>
-    <section class="card">${packs.length > 0 && html`<header class="card-head"><h2>${t('ready')}</h2></header>`}<p class="quiet">${t('readyHint')}</p>
-      ${packs.length > 0 && html`<ul class="lines">${packs.map((p) => html`<li class="line" key=${p.id}><${Dot} color=${p.color} /><span class="tx"><span dir="auto">${p.name}</span><small>${t('cardCount', { n: p.cards.length })}</small></span><${Button} icon="plus" disabled=${busy} aria-label=${`${t('addReady')} : ${p.name}`} onClick=${() => take(p)}>${t('addReady')}<//></li>`)}</ul>`}</section>
+    ${packs.map((p) => html`<section class="card" key=${p.id}><details class="phrases pack"><summary><${Dot} color=${p.color} /><span class="tx"><strong dir="auto">${p.name}</strong><small>${t('phraseCount', { n: p.cards.length })}</small></span><${Icon} name="chevron-down" /></summary>
+      <ul class="lines">${p.cards.map((c) => html`<li class="line" key=${c.front}><${Phrase} card=${c} /></li>`)}</ul>
+      <div class="btn-row deck-actions"><${Button} icon="plus" disabled=${busy} onClick=${() => take(p)}>${t('addReady')}<//></div></details></section>`)}
+    <p class="quiet">${t('readyHint')}</p>
     ${adding && html`<${PhraseForm} onClose=${() => setAdding(false)} />`}
   <//>`;
 }
