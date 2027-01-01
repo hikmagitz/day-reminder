@@ -12,6 +12,7 @@ const T = {
 
   signIn: ['Se connecter', 'Sign in', 'تسجيل الدخول'], signUp: ['Créer mon compte', 'Create my account', 'إنشاء حساب'], signOut: ['Se déconnecter', 'Sign out', 'تسجيل الخروج'],
   email: ['Adresse mail', 'Email', 'البريد الإلكتروني'], password: ['Mot de passe', 'Password', 'كلمة المرور'], passwordHint: ['8 caractères au minimum', 'At least 8 characters', '8 أحرف على الأقل'],
+  showPassword: ['Afficher le mot de passe', 'Show password', 'إظهار كلمة المرور'],
   firstName: ['Prénom', 'First name', 'الاسم'], google: ['Continuer avec Google', 'Continue with Google', 'المتابعة باستخدام Google'], or: ['ou', 'or', 'أو'],
   googleOff: ['La connexion Google n’est pas encore activée.', 'Google sign-in isn’t turned on yet.', 'تسجيل الدخول عبر Google غير مفعّل بعد.'],
   noAccount: ['Pas encore de compte ?', 'No account yet?', 'ليس لديك حساب؟'], hasAccount: ['Déjà un compte ?', 'Already have an account?', 'لديك حساب؟'],
@@ -19,7 +20,7 @@ const T = {
   resetSent: ['Si un compte existe avec cette adresse, un lien vient d’être envoyé.', 'If that address has an account, a link is on its way.', 'إذا كان هناك حساب بهذا العنوان، فقد أُرسل الرابط.'],
   confirmSent: ['Regarde tes mails pour confirmer ton adresse, puis connecte-toi.', 'Check your email to confirm your address, then sign in.', 'تحقّق من بريدك لتأكيد العنوان ثم سجّل الدخول.'],
   newPassword: ['Nouveau mot de passe', 'New password', 'كلمة مرور جديدة'], back: ['Retour', 'Back', 'رجوع'],
-  errCredentials: ['Adresse ou mot de passe incorrect.', 'Wrong email or password.', 'البريد أو كلمة المرور غير صحيحة.'],
+  errCredentials: ['Mot de passe incorrect, ou aucun compte avec cette adresse.', 'Wrong password, or no account with that email.', 'كلمة المرور غير صحيحة، أو لا يوجد حساب بهذا البريد.'],
   errUnconfirmed: ['Confirme d’abord ton adresse avec le mail reçu.', 'Confirm your address first, using the email we sent.', 'أكّد عنوانك أولاً من الرسالة المرسلة.'],
   errWeak: ['Choisis un mot de passe plus solide.', 'Choose a stronger password.', 'اختر كلمة مرور أقوى.'],
   errExists: ['Un compte existe déjà avec cette adresse. Connecte-toi.', 'That address already has an account. Sign in instead.', 'يوجد حساب بهذا العنوان. سجّل الدخول.'],

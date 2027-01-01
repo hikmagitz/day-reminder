@@ -257,6 +257,8 @@ thead th { color: var(--ink2); } td { text-align: end; font-variant-numeric: tab
 .note-body { white-space: pre-line; }
 
 /* Connexion */
+.show-pass { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-block: -.75rem; font-size: .9375rem; color: var(--ink2); }
+.show-pass input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--pen); }
 .auth { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem 1rem; }
 .auth-in { width: min(26rem, 100%); display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 .auth h1 { font-size: 2rem; }

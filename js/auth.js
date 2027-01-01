@@ -20,9 +20,11 @@ export function Auth() {
   const [f, setF] = useState({ email: '', password: '', name: '' });
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   const [google, setGoogle] = useState(null);
   useEffect(() => { backend.googleEnabled().then(setGoogle, () => setGoogle(null)); }, []);
-  const on = (key) => (e) => setF({ ...f, [key]: e.target.value });
+  // Un gestionnaire de mots de passe remplit les deux champs d'un coup : on part toujours de la dernière valeur.
+  const on = (key) => (e) => { const { value } = e.target; setF((old) => ({ ...old, [key]: value })); };
   const go = (next) => { setMode(next); setMsg(null); };
   const run = async (fn) => {
     setBusy(true); setMsg(null);
@@ -34,7 +36,9 @@ export function Auth() {
     const email = f.email.trim();
     run(async () => {
       if (mode === 'signIn') await backend.signIn(email, f.password);
-      if (mode === 'signUp') { const { session } = await backend.signUp(email, f.password, f.name.trim()); if (!session) { setMode('signIn'); setMsg({ key: 'confirmSent' }); } }
+      if (mode === 'signUp') { const { user, session } = await backend.signUp(email, f.password, f.name.trim());
+        // Supabase ne signale une adresse déjà inscrite que par cette liste vide.
+        if (!session && user?.identities?.length === 0) { setMode('signIn'); setMsg({ bad: true, key: 'errExists' }); } else if (!session) { setMode('signIn'); setMsg({ key: 'confirmSent' }); } }
       if (mode === 'forgot') { await backend.resetPassword(email); setMsg({ key: 'resetSent' }); }
       if (mode === 'newPassword') { await backend.setPassword(f.password); loadAll(); }
     });
@@ -47,7 +51,8 @@ export function Auth() {
     <form onSubmit=${submit} class="fields">
       ${mode === 'signUp' && html`<${Field} label=${t('firstName')}><input required maxlength="80" autocomplete="given-name" dir="auto" value=${f.name} onInput=${on('name')} /><//>`}
       ${mode !== 'newPassword' && html`<${Field} label=${t('email')}><input type="email" required autocomplete="email" dir="ltr" value=${f.email} onInput=${on('email')} /><//>`}
-      ${mode !== 'forgot' && html`<${Field} label=${t('password')} hint=${isNew && t('passwordHint')}><input type="password" required minlength=${isNew ? 8 : 1} autocomplete=${isNew ? 'new-password' : 'current-password'} dir="ltr" value=${f.password} onInput=${on('password')} /><//>`}
+      ${mode !== 'forgot' && html`<${Field} label=${t('password')} hint=${isNew && t('passwordHint')}><input type=${show ? 'text' : 'password'} autocapitalize="none" spellcheck=${false} required minlength=${isNew ? 8 : 1} autocomplete=${isNew ? 'new-password' : 'current-password'} dir="ltr" value=${f.password} onInput=${on('password')} /><//>
+        <label class="show-pass"><input type="checkbox" checked=${show} onChange=${(e) => setShow(e.target.checked)} />${t('showPassword')}</label>`}
       <button class="btn primary wide" disabled=${busy}>${t(label)}</button></form>
     ${(mode === 'signIn' || mode === 'signUp') && html`<p class="or"><span>${t('or')}</span></p><button type="button" class="btn wide" disabled=${busy || google === false} onClick=${() => run(backend.google)}><${GoogleMark} />${t('google')}</button>${google === false && html`<p class="quiet">${t('googleOff')}</p>`}`}
     <p class="auth-links">${mode === 'signIn' && html`<span>${t('noAccount')} <button type="button" class="link" onClick=${() => go('signUp')}>${t('signUp')}</button></span><button type="button" class="link" onClick=${() => go('forgot')}>${t('forgot')}</button>`}
