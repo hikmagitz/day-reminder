@@ -1,0 +1,167 @@
+import { html, useState } from '../vendor/preact-htm.js';
+import { addDays, daysInMonth, period } from './logic.js';
+import { Button, Dot, Field, Form, Modal, Segmented } from './ui.js';
+import { S, add, addPhoto, deletePhoto, remove, removeTask, toast, today, update } from './store.js';
+import { fmtDate, t } from './i18n.js';
+
+// État d'un formulaire : f = valeurs, on('champ') = gestionnaire de saisie.
+function useForm(initial) {
+  const [f, setF] = useState(initial);
+  const set = (patch) => setF((old) => ({ ...old, ...patch }));
+  return [f, set, (key) => (e) => set({ [key]: e.target.value })];
+}
+const pick = (row, keys) => Object.fromEntries(keys.map((k) => [k, row[k] ?? '']));
+
+// Enregistre (ajout ou modification), ferme, et confirme.
+const saver = (table, item, onClose, toRow) => async () => {
+  const row = toRow();
+  if (!row) return;
+  if (item) await update(table, item.id, row); else await add(table, row);
+  onClose();
+  toast(t('saved'));
+};
+const deleter = (fn, onClose) => async () => { await fn(); onClose(); toast(t('deleted')); };
+
+const REMINDERS = [0, 10, 30, 60, 1440];
+export function TaskForm({ task, day, projectId, onClose }) {
+  const [f, set, on] = useForm(task
+    ? { ...pick(task, ['title', 'notes', 'project_id', 'start_day', 'end_day', 'duration_min', 'repeat', 'remind_min']), at_time: task.at_time?.slice(0, 5) || '', weekdays: task.weekdays, points: task.points }
+    : { title: '', notes: '', project_id: projectId || '', start_day: day || today(), end_day: '', at_time: '', duration_min: '', repeat: 'none', weekdays: [], remind_min: '10', points: 1 });
+  const monday = period('week', today()).start;
+  const toggleDay = (d) => set({ weekdays: f.weekdays.includes(d) ? f.weekdays.filter((x) => x !== d) : [...f.weekdays, d] });
+  const toRow = () => {
+    if (f.repeat === 'weekly' && !f.weekdays.length) return toast(t('pickDay'), true);
+    return {
+      title: f.title.trim(), notes: f.notes, project_id: f.project_id || null, start_day: f.start_day, end_day: f.repeat === 'none' ? null : f.end_day || null,
+      at_time: f.at_time || null, duration_min: Number(f.duration_min) || null, repeat: f.repeat, weekdays: f.repeat === 'weekly' ? f.weekdays : [],
+      remind_min: f.at_time && f.remind_min !== '' ? Number(f.remind_min) : null, points: f.points,
+    };
+  };
+  const projects = S.projects.filter((p) => !p.archived || p.id === f.project_id);
+  return html`<${Modal} title=${t(task ? 'editTask' : 'addTask')} onClose=${onClose}>
+    <${Form} onSave=${saver('tasks', task, onClose, toRow)} onDelete=${task && deleter(() => removeTask(task), onClose)}>
+      <${Field} label=${t('title')}><input required maxlength="200" pattern=".*\\S.*" dir="auto" autofocus value=${f.title} onInput=${on('title')} /><//>
+      <${Field} label=${t('project')}><select value=${f.project_id} onChange=${on('project_id')}><option value="">${t('noProject')}</option>${projects.map((p) => html`<option value=${p.id}>${p.name}</option>`)}</select><//>
+      <${Field} label=${t('repeat')}><select value=${f.repeat} onChange=${on('repeat')}>${['none', 'daily', 'weekly', 'monthly'].map((r) => html`<option value=${r}>${t('repeat_' + r)}</option>`)}</select><//>
+      ${f.repeat === 'weekly' && html`<div class="field"><span>${t('days')}</span><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map((d, i) => html`<button type="button" aria-pressed=${String(f.weekdays.includes(d))} onClick=${() => toggleDay(d)}>${fmtDate(addDays(monday, i), 'weekday')}</button>`)}</div></div>`}
+      <div class="row2"><${Field} label=${t(f.repeat === 'none' ? 'date' : 'from')}><input type="date" required value=${f.start_day} onInput=${on('start_day')} /><//>
+        ${f.repeat !== 'none' && html`<${Field} label=${t('until')}><input type="date" min=${f.start_day} value=${f.end_day} onInput=${on('end_day')} /><//>`}</div>
+      <div class="row2"><${Field} label=${t('time')}><input type="time" value=${f.at_time} onInput=${on('at_time')} /><//>
+        <${Field} label=${t('duration')}><input type="number" inputmode="numeric" min="1" max="1440" value=${f.duration_min} onInput=${on('duration_min')} /><//></div>
+      <${Field} label=${t('reminder')} hint=${!f.at_time && t('remindNeedsTime')}><select disabled=${!f.at_time} value=${f.at_time ? String(f.remind_min) : ''} onChange=${on('remind_min')}><option value="">${t('remind_none')}</option>${REMINDERS.map((m) => html`<option value=${String(m)}>${t('remind_' + m)}</option>`)}</select><//>
+      <div class="field"><span>${t('effort')}</span><${Segmented} label=${t('effort')} value=${f.points} onChange=${(points) => set({ points })} options=${[1, 2, 3].map((n) => [n, `${t('effort_' + n)} +${n}`])} /></div>
+      <${Field} label=${t('notes')}><textarea rows="2" maxlength="2000" dir="auto" value=${f.notes} onInput=${on('notes')}></textarea><//>
+    <//><//>`;
+}
+
+export function ProjectForm({ project, onClose, onArchive }) {
+  const [f, set, on] = useForm(project ? { name: project.name, color: project.color } : { name: '', color: (S.projects.length % 8) + 1 });
+  return html`<${Modal} title=${t(project ? 'editProject' : 'addProject')} onClose=${onClose}>
+    <${Form} onSave=${saver('projects', project, onClose, () => ({ name: f.name.trim(), color: f.color }))}>
+      <${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>
+      <div class="field"><span>${t('color')}</span><div class="swatches">${[1, 2, 3, 4, 5, 6, 7, 8].map((c) => html`<button type="button" aria-label=${`${t('color')} ${c}`} aria-pressed=${String(f.color === c)} onClick=${() => set({ color: c })}><${Dot} color=${c} /></button>`)}</div></div>
+      ${project && html`<${Button} onClick=${async () => { if (await onArchive(project, true)) onClose(); }}>${t('archive')}<//>`}
+    <//><//>`;
+}
+
+export const CATEGORIES = {
+  expense: ['food', 'home', 'transport', 'health', 'study', 'fun', 'clothes', 'gifts', 'bills', 'other'],
+  income: ['salary', 'help', 'gifts', 'other'],
+};
+export function TxForm({ tx, day, onClose }) {
+  const [f, set, on] = useForm(tx ? { ...pick(tx, ['kind', 'category', 'note', 'day']), amount: String(tx.amount) } : { kind: 'expense', amount: '', category: 'food', note: '', day: day || today() });
+  const toRow = () => ({ kind: f.kind, amount: Math.round(Number(f.amount) * 100) / 100, category: f.category, note: f.note.trim(), day: f.day });
+  return html`<${Modal} title=${t(tx ? 'editTx' : 'addTx')} onClose=${onClose}>
+    <${Form} onSave=${saver('transactions', tx, onClose, toRow)} onDelete=${tx && deleter(() => remove('transactions', tx.id), onClose)}>
+      <${Segmented} label=${t('category')} value=${f.kind} onChange=${(kind) => set({ kind, category: CATEGORIES[kind][0] })} options=${[['expense', t('expense')], ['income', t('income')]]} />
+      <div class="row2"><${Field} label=${`${t('amount')} (${S.profile.currency})`}><input type="number" inputmode="decimal" required min="0.01" max="9999999999" step="0.01" autofocus value=${f.amount} onInput=${on('amount')} /><//>
+        <${Field} label=${t('date')}><input type="date" required value=${f.day} onInput=${on('day')} /><//></div>
+      <${Field} label=${t('category')}><select value=${f.category} onChange=${on('category')}>${CATEGORIES[f.kind].map((c) => html`<option value=${c}>${t('cat_' + c)}</option>`)}</select><//>
+      <${Field} label=${t('notes')}><input maxlength="300" dir="auto" value=${f.note} onInput=${on('note')} /><//>
+    <//><//>`;
+}
+
+export function WordForm({ word, onClose }) {
+  const [f, , on] = useForm(word ? pick(word, ['author', 'body']) : { author: S.words[S.words.length - 1]?.author || '', body: '' });
+  return html`<${Modal} title=${t(word ? 'editWord' : 'addWord')} onClose=${onClose}>
+    <${Form} onSave=${saver('words', word, onClose, () => ({ author: f.author.trim(), body: f.body.trim() }))} onDelete=${word && deleter(() => remove('words', word.id), onClose)}>
+      <${Field} label=${t('wordBody')}><textarea class="hand" rows="4" required maxlength="600" dir="auto" autofocus value=${f.body} onInput=${on('body')}></textarea><//>
+      <${Field} label=${t('author')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" value=${f.author} onInput=${on('author')} /><//>
+    <//><//>`;
+}
+
+const MAX_SIDE = 1600;
+// Réduit la photo avant l'envoi : plus rapide, et les données de position GPS disparaissent.
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/jpeg', 0.85));
+}
+
+export function PhotoForm({ onClose }) {
+  const [f, set, on] = useForm({ kind: 'drawing', author: S.photos[S.photos.length - 1]?.author || '', caption: '', day: today() });
+  const [image, setImage] = useState(null);
+  const choose = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const blob = await shrink(file);
+      if (image) URL.revokeObjectURL(image.url);
+      setImage({ blob, url: URL.createObjectURL(blob) });
+    } catch (err) { console.error(err); e.target.value = ''; setImage(null); toast(t('photoError'), true); }
+  };
+  const save = async () => {
+    if (!image) return;
+    await addPhoto(image.blob, { kind: f.kind, author: f.author.trim(), caption: f.caption.trim(), day: f.day });
+    onClose();
+    toast(t('saved'));
+  };
+  return html`<${Modal} title=${t('addPhoto')} onClose=${onClose}><${Form} onSave=${save}>
+    <${Segmented} label=${t('photo')} value=${f.kind} onChange=${(kind) => set({ kind })} options=${[['drawing', t('drawing')], ['gift', t('gift')]]} />
+    <${Field} label=${t('photo')}><input type="file" accept="image/*" required onChange=${choose} /><//>
+    ${image && html`<img class="preview" src=${image.url} alt="" />`}
+    <${Field} label=${t('caption')}><input maxlength="300" dir="auto" value=${f.caption} onInput=${on('caption')} /><//>
+    <div class="row2"><${Field} label=${t('author')}><input maxlength="80" dir="auto" value=${f.author} onInput=${on('author')} /><//>
+      <${Field} label=${t('date')}><input type="date" required value=${f.day} onInput=${on('day')} /><//></div>
+  <//><//>`;
+}
+
+export function PhotoEdit({ photo, onClose }) {
+  const [f, , on] = useForm(pick(photo, ['author', 'caption', 'day']));
+  return html`<${Modal} title=${t(photo.kind)} onClose=${onClose}>
+    <img class="preview" src=${S.urls[photo.path]} alt=${photo.caption} />
+    <${Form} onSave=${saver('photos', photo, onClose, () => ({ author: f.author.trim(), caption: f.caption.trim(), day: f.day }))} onDelete=${deleter(() => deletePhoto(photo), onClose)}>
+      <${Field} label=${t('caption')}><input maxlength="300" dir="auto" value=${f.caption} onInput=${on('caption')} /><//>
+      <div class="row2"><${Field} label=${t('author')}><input maxlength="80" dir="auto" value=${f.author} onInput=${on('author')} /><//>
+        <${Field} label=${t('date')}><input type="date" required value=${f.day} onInput=${on('day')} /><//></div>
+    <//><//>`;
+}
+
+export function BirthdayForm({ item, onClose }) {
+  const [f, , on] = useForm(item ? pick(item, ['name', 'day', 'month', 'year', 'remind_days', 'note']) : { name: '', day: 1, month: 1, year: '', remind_days: 7, note: '' });
+  const max = daysInMonth(2024, Number(f.month)); // année bissextile : le 29 février est permis
+  const toRow = () => ({ name: f.name.trim(), day: Math.min(Number(f.day), max), month: Number(f.month), year: Number(f.year) || null, remind_days: Number(f.remind_days), note: f.note.trim() });
+  return html`<${Modal} title=${t(item ? 'editBirthday' : 'addBirthday')} onClose=${onClose}>
+    <${Form} onSave=${saver('birthdays', item, onClose, toRow)} onDelete=${item && deleter(() => remove('birthdays', item.id), onClose)}>
+      <${Field} label=${t('name')}><input required maxlength="80" pattern=".*\\S.*" dir="auto" autofocus value=${f.name} onInput=${on('name')} /><//>
+      <div class="row2"><${Field} label=${t('day')}><select value=${String(Math.min(f.day, max))} onChange=${on('day')}>${Array.from({ length: max }, (_, i) => html`<option value=${String(i + 1)}>${i + 1}</option>`)}</select><//>
+        <${Field} label=${t('month')}><select value=${String(f.month)} onChange=${on('month')}>${Array.from({ length: 12 }, (_, i) => html`<option value=${String(i + 1)}>${fmtDate(`2024-${String(i + 1).padStart(2, '0')}-01`, 'month')}</option>`)}</select><//></div>
+      <div class="row2"><${Field} label=${t('birthYear')}><input type="number" inputmode="numeric" min="1900" max=${today().slice(0, 4)} value=${f.year} onInput=${on('year')} /><//>
+        <${Field} label=${t('remindBefore')}><select value=${String(f.remind_days)} onChange=${on('remind_days')}>${[0, 1, 3, 7, 14, 30].map((n) => html`<option value=${String(n)}>${n === 0 ? t('remindDay0') : n === 1 ? t('dayBefore') : t('nDays', { n })}</option>`)}</select><//></div>
+      <${Field} label=${t('noteGift')}><input maxlength="500" dir="auto" value=${f.note} onInput=${on('note')} /><//>
+    <//><//>`;
+}
+
+export function BudgetForm({ onClose, save }) {
+  const [f, , on] = useForm({ budget: S.profile.monthly_budget ?? '' });
+  const submit = async () => { await save(f.budget === '' ? null : Number(f.budget)); onClose(); toast(t('saved')); };
+  return html`<${Modal} title=${t('budget')} onClose=${onClose}><${Form} onSave=${submit}>
+    <${Field} label=${`${t('amount')} (${S.profile.currency})`} hint=${t('budgetHint')}><input type="number" inputmode="decimal" min="0" max="9999999999" step="0.01" autofocus value=${f.budget} onInput=${on('budget')} /><//><//><//>`;
+}
