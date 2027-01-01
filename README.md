@@ -15,7 +15,7 @@ Projet Supabase : `fcleluicsvlphoiommfw`. Tout ce qui est ajouté commence par `
 
 Supabase peut demander une confirmation parce que le script contient `drop policy` : il ne remplace que les règles de cette app.
 
-Faire ensuite la même chose avec `supabase/03-flashcards-messages.sql` (flashcards et messages programmés).
+Faire ensuite la même chose avec `supabase/03-flashcards-messages.sql` (flashcards et messages programmés), puis avec `supabase/04-audio.sql` (voix enregistrée sur les cartes).
 
 ### 2. Autoriser l'adresse de l'app
 

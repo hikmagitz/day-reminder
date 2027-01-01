@@ -178,7 +178,7 @@ input[type='time'], input[type='date'] { appearance: none; }
 
 .lines li { border-block-start: 1px solid var(--line); }
 .lines li:first-child { border: 0; }
-.lines li > button:not(.btn), .line { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .375rem 0; border: 0; background: none; text-align: start; }
+.lines li > button:not(.btn, .icon-btn), .line { width: 100%; display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .375rem 0; border: 0; background: none; text-align: start; }
 .lines li > button > span, .line > span { flex: 1; min-width: 0; }
 .lines strong { font-weight: 600; text-align: end; }
 .tx { display: grid; }
@@ -275,6 +275,11 @@ thead th { color: var(--ink2); } td { text-align: end; font-variant-numeric: tab
 .flash-actions { display: flex; gap: .75rem; }
 .flash-actions .btn { flex: 1; min-height: 3.25rem; }
 .shown-now { color: var(--good); font-weight: 600; }
+
+.card-line { display: flex; align-items: center; gap: 12px; }
+.card-line .tx small:last-child { opacity: .8; }
+.card-line > button > .icon { color: var(--ink2); }
+.btn.recording { background: var(--bad); border-color: var(--bad); color: var(--surface); }
 
 /* Connexion */
 .show-pass { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-block: -.75rem; font-size: .9375rem; color: var(--ink2); }

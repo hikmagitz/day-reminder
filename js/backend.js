@@ -5,7 +5,7 @@ import { demoData } from './demo.js';
 export const TABLES = ['projects', 'tasks', 'completions', 'birthdays', 'words', 'photos', 'transactions', 'decks', 'cards'];
 // Tables ajoutées par 03-flashcards-messages.sql : l'app marche encore si ce script n'est pas lancé.
 const ADDED = ['decks', 'cards'];
-const BUCKET = 'dr-photos';
+const BUCKETS = { photo: 'dr-photos', audio: 'dr-audio' };
 const PAGE = 1000; // Supabase renvoie au plus 1000 lignes par requête
 const URL_LIFE = 24 * 3600;
 
@@ -59,15 +59,16 @@ function supabaseBackend() {
     remove: async (table, id) => unwrap(await from(table).delete().eq('id', id)),
     saveProfile: async (row) => unwrap(await from('profiles').upsert(row).select().single()),
 
-    async uploadPhoto(blob, userId) {
-      const path = `${userId}/${crypto.randomUUID()}.jpg`;
-      unwrap(await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' }));
+    // kind : 'photo' ou 'audio'
+    async upload(kind, blob, userId) {
+      const path = `${userId}/${crypto.randomUUID()}.${blob.type.split('/')[1].replace('jpeg', 'jpg')}`;
+      unwrap(await sb.storage.from(BUCKETS[kind]).upload(path, blob, { contentType: blob.type }));
       return path;
     },
-    removePhoto: async (path) => unwrap(await sb.storage.from(BUCKET).remove([path])),
-    async photoUrls(paths) {
+    removeFiles: async (kind, paths) => unwrap(await sb.storage.from(BUCKETS[kind]).remove(paths)),
+    async fileUrls(kind, paths) {
       if (!paths.length) return {};
-      const list = unwrap(await sb.storage.from(BUCKET).createSignedUrls(paths, URL_LIFE));
+      const list = unwrap(await sb.storage.from(BUCKETS[kind]).createSignedUrls(paths, URL_LIFE));
       return Object.fromEntries(list.filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
     },
 
@@ -82,7 +83,7 @@ function supabaseBackend() {
 }
 
 function demoBackend() {
-  const KEY = 'dr-demo-2';
+  const KEY = 'dr-demo-3';
   let data;
   try { data = JSON.parse(localStorage.getItem(KEY)); } catch { /* stockage indisponible : on garde tout en mémoire */ }
   data ||= demoData();
@@ -93,14 +94,14 @@ function demoBackend() {
     onAuth: (fn) => { setTimeout(() => fn('INITIAL_SESSION', { user: { id: 'demo', email: 'demo' } }), 0); },
     signOut: async () => {},
     load: async () => structuredClone(data),
-    async insert(table, row) { const saved = { id: crypto.randomUUID(), created_at: now(), ...row }; data[table].push(saved); keep(); return { ...saved }; },
+    async insert(table, row) { const saved = { id: crypto.randomUUID(), created_at: now(), ...(table === 'cards' && { audio_path: null }), ...row }; data[table].push(saved); keep(); return { ...saved }; },
     async insertMany(table, rows) { return Promise.all(rows.map((r) => this.insert(table, r))); },
     async update(table, id, patch) { const row = data[table].find((r) => r.id === id); Object.assign(row, patch); keep(); return { ...row }; },
     async remove(table, id) { data[table] = data[table].filter((r) => r.id !== id); if (table === 'decks') data.cards = data.cards.filter((c) => c.deck_id !== id); keep(); },
     async saveProfile(row) { data.profile = { ...data.profile, ...row }; keep(); return { ...data.profile }; },
-    uploadPhoto: (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }),
-    removePhoto: async () => {},
-    photoUrls: async (paths) => Object.fromEntries(paths.map((p) => [p, p])),
+    upload: (kind, blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }),
+    removeFiles: async () => {},
+    fileUrls: async (kind, paths) => Object.fromEntries(paths.map((p) => [p, p])),
     pushKey: async () => { throw new Error('demo'); },
     savePush: async () => {},
     removePush: async () => {},

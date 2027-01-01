@@ -69,8 +69,9 @@ export async function loadAll() {
 }
 
 async function refreshUrls() {
-  const missing = S.photos.map((p) => p.path).filter((p) => !S.urls[p]);
-  try { Object.assign(S.urls, await backend.photoUrls(missing)); } catch (e) { console.error(e); }
+  const missing = (paths) => paths.filter((p) => p && !S.urls[p]);
+  const fill = async (kind, paths) => { try { Object.assign(S.urls, await backend.fileUrls(kind, missing(paths))); } catch (e) { console.error(e); } };
+  await Promise.all([fill('photo', S.photos.map((p) => p.path)), fill('audio', S.cards.map((c) => c.audio_path))]);
 }
 
 function onAuth(event, session) {
@@ -154,9 +155,32 @@ export async function addPack(pack) {
   } catch (e) { await remove('decks', deck.id).catch(() => {}); throw e; }
 }
 export async function removeDeck(deck) {
+  const cards = S.cards.filter((c) => c.deck_id === deck.id);
   await remove('decks', deck.id); // la base supprime aussi ses cartes
   S.cards = S.cards.filter((c) => c.deck_id !== deck.id);
   emit();
+  await dropFiles('audio', cards.map((c) => c.audio_path));
+}
+
+// Un fichier resté en trop ne gêne personne : on note l'erreur sans interrompre.
+async function dropFiles(kind, paths) {
+  const list = paths.filter(Boolean);
+  if (list.length) await backend.removeFiles(kind, list).catch((e) => console.error(e));
+}
+export async function removeCard(card) {
+  await remove('cards', card.id);
+  await dropFiles('audio', [card.audio_path]);
+}
+export async function saveAudio(card, blob) {
+  const path = await backend.upload('audio', blob, S.user.id);
+  try { await update('cards', card.id, { audio_path: path }); } catch (e) { await dropFiles('audio', [path]); throw e; }
+  await dropFiles('audio', [card.audio_path]);
+  await refreshUrls();
+  emit();
+}
+export async function clearAudio(card) {
+  await update('cards', card.id, { audio_path: null });
+  await dropFiles('audio', [card.audio_path]);
 }
 
 // Supprimer une tâche garde les jours déjà cochés : ils comptent dans les points et les bilans.
@@ -166,13 +190,13 @@ export async function removeTask(task) {
 }
 
 export async function addPhoto(blob, row) {
-  const path = await backend.uploadPhoto(blob, S.user.id);
-  try { await add('photos', { ...row, path }); } catch (e) { backend.removePhoto(path).catch(() => {}); throw e; }
+  const path = await backend.upload('photo', blob, S.user.id);
+  try { await add('photos', { ...row, path }); } catch (e) { backend.removeFiles('photo', [path]).catch(() => {}); throw e; }
   await refreshUrls();
   emit();
 }
 export async function deletePhoto(photo) {
   await remove('photos', photo.id);
-  await backend.removePhoto(photo.path).catch((e) => console.error(e));
+  await dropFiles('photo', [photo.path]);
 }
 export { emit, isDemo as isDemoMode };

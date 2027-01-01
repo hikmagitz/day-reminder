@@ -72,9 +72,22 @@ Si Dieu le veut|God willing|إن شاء الله|nchalla` },
 
 // Un paquet syrien se reconnaît à son nom, que l'app ne laisse pas modifier.
 const NAMES = new Set(PACKS.flatMap((p) => p.name));
-export const isSyrian = (deck) => NAMES.has(deck.name);
+export const isSyrian = (deck) => NAMES.has(deck.name) || isOwnPack(deck);
+
+// Au dos d'une carte : l'arabe, la prononciation, puis la réponse après une flèche.
+export const joinPhrase = ({ arabic, latin, reply }) => [arabic, latin, reply && `↩ ${reply}`].filter(Boolean).join('\n');
+export function splitPhrase(back) {
+  const [main, reply = ''] = back.split(/\n?↩ ?/);
+  const [arabic, ...latin] = main.split('\n');
+  return { arabic, latin: latin.join(' '), reply };
+}
 
 const english = (latin) => latin.replace(/ch/g, 'sh').replace(/ou/g, 'u');
+// Paquet créé quand la personne écrit ses propres phrases.
+const OWN = ['Syrien : mes phrases', 'Syrian: my phrases'];
+export const ownPackName = (lang) => OWN[lang === 'en' ? 1 : 0];
+export const isOwnPack = (deck) => OWN.includes(deck.name);
+
 const PER_DAY = 5; // cinq nouvelles phrases par jour, pour ne pas tout recevoir d'un coup
 
 // Paquets dans la langue de l'app. L'explication est en français quand l'app est en arabe.
@@ -91,7 +104,7 @@ export function readyPacks(lang) {
       const answer = reply && reply.split('، ');
       return {
         front: en ? eng : fr,
-        back: [ar, say(latin), ...(answer ? [`↩ ${answer[0]}`, say(answer[1])] : [])].join('\n'),
+        back: joinPhrase({ arabic: ar, latin: say(latin), reply: answer ? `${answer[0]}\n${say(answer[1])}` : '' }),
         wait: Math.floor(i / PER_DAY),
       };
     }),

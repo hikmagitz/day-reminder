@@ -1,8 +1,10 @@
 import { html, useRef, useState } from '../vendor/preact-htm.js';
 import { addDays, daysInMonth, period } from './logic.js';
 import { Button, Dot, Field, Form, Modal, Segmented } from './ui.js';
-import { S, add, addPhoto, deletePhoto, remove, removeDeck, removeTask, toast, today, update } from './store.js';
-import { fmtDate, t } from './i18n.js';
+import { S, add, addPhoto, deletePhoto, remove, removeCard, removeDeck, removeTask, toast, today, update } from './store.js';
+import { isOwnPack, isSyrian, joinPhrase, ownPackName, splitPhrase } from './packs.js';
+import { VoiceBox } from './voice.js';
+import { fmtDate, getLang, t } from './i18n.js';
 
 // État d'un formulaire : f = valeurs, on('champ') = gestionnaire de saisie.
 function useForm(initial) {
@@ -139,9 +141,40 @@ export function CardForm({ card, deck, onClose }) {
     first.current.focus();
   };
   return html`<${Modal} title=${t(card ? 'editCard' : 'addCard')} onClose=${onClose}>
-    <${Form} onSave=${card ? saver('cards', card, onClose, row) : addNext} onDelete=${card && deleter(() => remove('cards', card.id), onClose)}>
+    <${Form} onSave=${card ? saver('cards', card, onClose, row) : addNext} onDelete=${card && deleter(() => removeCard(card), onClose)}>
       <${Field} label=${t('front')}><textarea ref=${first} rows="2" required maxlength="1000" dir="auto" autofocus value=${f.front} onInput=${on('front')}></textarea><//>
       <${Field} label=${t('back2')}><textarea rows="2" required maxlength="1000" dir="auto" value=${f.back} onInput=${on('back')}></textarea><//>
+      ${card && html`<${VoiceBox} card=${live(card)} />`}
+    <//><//>`;
+}
+
+// La carte telle qu'elle est maintenant : sa voix a pu changer depuis l'ouverture de la fenêtre.
+const live = (card) => S.cards.find((c) => c.id === card.id) || card;
+
+// Une phrase syrienne : sens, arabe, prononciation, réponse. Sans paquet choisi, elle va dans « mes phrases ».
+export function PhraseForm({ card, deck, onClose }) {
+  const decks = S.decks.filter(isSyrian);
+  const own = decks.find(isOwnPack);
+  const blank = { front: '', arabic: '', latin: '', reply: '' };
+  const [f, set, on] = useForm(card ? { front: card.front, ...splitPhrase(card.back) } : { ...blank, deck_id: (deck || own)?.id || '' });
+  const first = useRef();
+  const row = () => ({ front: f.front.trim(), back: joinPhrase({ arabic: f.arabic.trim(), latin: f.latin.trim(), reply: f.reply.trim() }) });
+  const addNext = async () => {
+    const deck_id = f.deck_id || (await add('decks', { name: ownPackName(getLang()), color: 5 })).id;
+    set({ deck_id });
+    await add('cards', { ...row(), deck_id, due_day: today() });
+    set(blank);
+    toast(t('phraseAdded'));
+    first.current.focus();
+  };
+  return html`<${Modal} title=${t(card ? 'editPhrase' : 'addPhrase')} onClose=${onClose}>
+    <${Form} onSave=${card ? saver('cards', card, onClose, row) : addNext} onDelete=${card && deleter(() => removeCard(card), onClose)}>
+      <${Field} label=${t('meaning')}><input ref=${first} required maxlength="300" pattern=".*\\S.*" dir="auto" autofocus value=${f.front} onInput=${on('front')} /><//>
+      <${Field} label=${t('inArabic')}><input required maxlength="300" pattern=".*\\S.*" dir="rtl" lang="ar" value=${f.arabic} onInput=${on('arabic')} /><//>
+      <${Field} label=${t('latin')}><input maxlength="300" dir="ltr" autocapitalize="none" value=${f.latin} onInput=${on('latin')} /><//>
+      <${Field} label=${t('reply')}><textarea rows="2" maxlength="300" dir="auto" value=${f.reply} onInput=${on('reply')}></textarea><//>
+      ${!card && html`<${Field} label=${t('deck')}><select value=${f.deck_id} onChange=${on('deck_id')}>${!own && html`<option value="">${ownPackName(getLang())}</option>`}${decks.map((d) => html`<option value=${d.id}>${d.name}</option>`)}</select><//>`}
+      ${card ? html`<${VoiceBox} card=${live(card)} />` : html`<p class="quiet">${t('voiceAfter')}</p>`}
     <//><//>`;
 }
 

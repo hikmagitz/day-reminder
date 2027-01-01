@@ -38,7 +38,7 @@ export function demoData() {
     }
   }
   const decks = [row({ name: 'Anglais', color: 1 })];
-  const cards = [['le matin', 'the morning'], ['apprendre', 'to learn'], ['une habitude', 'a habit'], ['demain', 'tomorrow']].map(([front, back], i) => row({ deck_id: decks[0].id, front, back, level: i ? 0 : 2, due_day: i ? today : addDays(today, 3) }));
+  const cards = [['le matin', 'the morning'], ['apprendre', 'to learn'], ['une habitude', 'a habit'], ['demain', 'tomorrow']].map(([front, back], i) => row({ deck_id: decks[0].id, front, back, audio_path: null, level: i ? 0 : 2, due_day: i ? today : addDays(today, 3) }));
   const soon = addDays(today, 6), later = addDays(today, 24);
   const birthday = (name, date, year, note) => row({ name, month: parts(date)[1], day: parts(date)[2], year, remind_days: 7, note });
   const tx = (kind, amount, category, note, ago) => row({ kind, amount, category, note, day: addDays(today, -ago) });
