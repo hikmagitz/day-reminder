@@ -1,8 +1,8 @@
-import { html, render, useEffect, useState } from '../vendor/preact-htm.js';
+import { html, render, useEffect, useRef, useState } from '../vendor/preact-htm.js';
 import { boot, isDemoMode, loadAll, useStore } from './store.js';
 import { checkLocal, initNotify } from './notify.js';
 import { t } from './i18n.js';
-import { Button, Icon } from './ui.js';
+import { Button, Icon, IconButton } from './ui.js';
 import { Auth, LangPicker } from './auth.js';
 import { Home } from './pages/home.js';
 import { Planning } from './pages/planning.js';
@@ -18,19 +18,24 @@ const PAGES = {
   home: [Home, 'house'], planning: [Planning, 'calendar-days'], projects: [Projects, 'layout-grid'], money: [Money, 'wallet'],
   syrian: [Syrian, 'languages'], cards: [Cards, 'layers'], reports: [Reports, 'chart-column'], memories: [Memories, 'message-square'], birthdays: [Birthdays, 'cake'], settings: [Settings, 'settings'],
 };
-const IN_BAR = ['home', 'planning', 'projects', 'money']; // le reste est sous « Plus » sur téléphone
 
 const readRoute = () => {
   const [page, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   return { page: PAGES[page] ? page : 'home', args };
 };
 
+const Links = ({ page, onPick }) => Object.keys(PAGES).map((key) => html`<a key=${key} href="#/${key === 'home' ? '' : key}" aria-current=${key === page ? 'page' : undefined} onClick=${onPick}><${Icon} name=${PAGES[key][1]} size=${22} /><span>${t(key)}</span></a>`);
+
+// Grand écran : menu toujours visible. Téléphone : même menu dans un tiroir, ouvert depuis la barre du haut.
 function Nav({ page }) {
-  const [more, setMore] = useState(false);
-  useEffect(() => setMore(false), [page]);
-  const link = (key) => html`<a key=${key} href="#/${key === 'home' ? '' : key}" class=${IN_BAR.includes(key) ? '' : 'extra'} aria-current=${key === page ? 'page' : undefined} onClick=${() => setMore(false)}><${Icon} name=${PAGES[key][1]} size=${22} /><span>${t(key)}</span></a>`;
-  return html`<nav class="nav ${more ? 'open' : ''}" aria-label=${t('app')}><p class="brand">${t('app')}</p>${Object.keys(PAGES).map(link)}
-    <button type="button" class="more" aria-expanded=${String(more)} data-here=${!IN_BAR.includes(page)} onClick=${() => setMore(!more)}><${Icon} name="ellipsis" size=${22} /><span>${t('more')}</span></button></nav>`;
+  const drawer = useRef();
+  const close = () => drawer.current.close();
+  useEffect(close, [page]);
+  return html`<nav class="nav" aria-label=${t('app')}><p class="brand">${t('app')}</p><${Links} page=${page} /></nav>
+    <div class="topbar"><${IconButton} icon="menu" label=${t('menu')} onClick=${() => drawer.current.showModal()} /><p class="brand">${t('app')}</p></div>
+    <dialog ref=${drawer} class="drawer" aria-label=${t('menu')} onClick=${(e) => { if (e.target === drawer.current) close(); }}>
+      <nav aria-label=${t('menu')}><header><p class="brand">${t('app')}</p><${IconButton} icon="x" label=${t('close')} onClick=${close} /></header><${Links} page=${page} onPick=${close} /></nav>
+    </dialog>`;
 }
 
 function App() {

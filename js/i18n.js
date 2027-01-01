@@ -7,7 +7,7 @@ const T = {
   
   home: ['Accueil', 'Home', 'الرئيسية'], planning: ['Planning', 'Schedule', 'الجدول'], projects: ['Projets', 'Projects', 'المشاريع'],
   reports: ['Bilans', 'Reports', 'التقارير'], money: ['Argent', 'Money', 'المال'], memories: ['Messages', 'Messages', 'الرسائل'],
-  birthdays: ['Anniversaires', 'Birthdays', 'أعياد الميلاد'], settings: ['Réglages', 'Settings', 'الإعدادات'], more: ['Plus', 'More', 'المزيد'],
+  birthdays: ['Anniversaires', 'Birthdays', 'أعياد الميلاد'], settings: ['Réglages', 'Settings', 'الإعدادات'], menu: ['Menu', 'Menu', 'القائمة'],
   loading: ['Chargement…', 'Loading…', 'جارٍ التحميل…'],
 
   signIn: ['Se connecter', 'Sign in', 'تسجيل الدخول'], signUp: ['Créer mon compte', 'Create my account', 'إنشاء حساب'], signOut: ['Se déconnecter', 'Sign out', 'تسجيل الخروج'],
