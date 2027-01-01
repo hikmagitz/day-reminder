@@ -49,8 +49,8 @@ small { font-size: .8125rem; color: var(--ink2); }
 [dir='rtl'] .stepper .icon { transform: scaleX(-1); }
 
 /* Un titre latin dans l'app en arabe (ou l'inverse) garde son sens de lecture mais s'aligne comme le reste. */
-:is(.task-title, .tx span, .lines span, .note-body, .note-by, .bar-name, .words span, .words small, .picked-day) { text-align: left; }
-[dir='rtl'] :is(.task-title, .tx span, .lines span, .note-body, .note-by, .bar-name, .words span, .words small, .picked-day) { text-align: right; }
+:is(.task-title, .tx span, .phrase strong, .tx strong, .phrase em, .lines span, .note-body, .note-by, .bar-name, .words span, .words small, .picked-day) { text-align: left; }
+[dir='rtl'] :is(.task-title, .tx span, .phrase strong, .tx strong, .phrase em, .lines span, .note-body, .note-by, .bar-name, .words span, .words small, .picked-day) { text-align: right; }
 
 /* Structure */
 .shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100dvh; }

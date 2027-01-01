@@ -1,5 +1,5 @@
 // Ouvre l'app même sans réseau et affiche les notifications. Les données ne sont jamais mises en cache ici.
-const CACHE = 'day-reminder-v7';
+const CACHE = 'day-reminder-v8';
 const SHELL = ['./', 'css/app.css', 'manifest.webmanifest', 'vendor/supabase.js', 'vendor/preact-htm.js', 'icons/icon-192.png', 'icons/icon.svg',
   ...['arabic', 'latin', 'latin-ext'].map((s) => `vendor/fonts/readex-pro-${s}-wght-normal.woff2`),
   ...['arabic', 'latin'].map((s) => `vendor/fonts/playpen-sans-arabic-${s}-wght-normal.woff2`),
